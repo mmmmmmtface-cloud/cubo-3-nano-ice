@@ -789,6 +789,34 @@
     let animTime = 0;
     let totalStars = STAGES.map(() => 0);
 
+    const SAVE_KEY = 'cubo3_nano_ice_v1';
+    function saveState() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          stars: totalStars,
+          sprite: spriteIdx,
+          muted
+        }));
+      } catch (_) {}
+    }
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.stars)) {
+          totalStars = STAGES.map((_, i) => Math.max(0, Math.min(3, Number(data.stars[i]) || 0)));
+        }
+        if (data.sprite === 0 || data.sprite === 1 || data.sprite === 2) {
+          spriteIdx = data.sprite;
+        }
+        if (typeof data.muted === 'boolean') {
+          muted = data.muted;
+        }
+      } catch (_) {}
+    }
+    loadSavedState();
+
     let aiming = false;
     let aimStart = { x: 0, y: 0 };
     let aimCurr = { x: 0, y: 0 };
@@ -1004,6 +1032,7 @@
     spriteButtons.forEach(btn => btn.addEventListener('click', () => {
       ensureAudio();
       spriteIdx = Number(btn.dataset.sprite);
+      saveState();
       const c = findMainCube();
       if (c) {
         c.sx = 1.25; c.sy = 0.78; c.face = 'happy'; c.faceTimer = 0.45;
@@ -1029,15 +1058,16 @@
     });
 
     btnMute.addEventListener('click', () => {
-      muted = !muted; updateUI();
+      muted = !muted; saveState(); updateUI();
     });
 
     window.addEventListener('keydown', (e) => {
       const k = e.key.toLowerCase();
       if (k === 'r') loadStage(currentStage);
-      else if (k === 'm') { muted = !muted; updateUI(); }
+      else if (k === 'm') { muted = !muted; saveState(); updateUI(); }
       else if (k === '1' || k === '2' || k === '3') {
         spriteIdx = Number(k) - 1;
+        saveState();
         const c = findMainCube();
         if (c) { c.sx = 1.22; c.sy = 0.8; spawnBurst(c.x, c.y, 9, SPRITES[spriteIdx].badge, 75, 2.5, 120, 0.36); }
         updateUI();
@@ -1168,6 +1198,7 @@
                 stageWon = true;
                 const got = bananas.filter(b => b.got).length;
                 totalStars[currentStage] = Math.max(totalStars[currentStage], got);
+                saveState();
                 sfx.win(); shake = 3.0;
                 addFloater(cup.x + cup.w / 2, cup.y - 10, STAGES[currentStage].toybox ? 'Splash!' : 'Chilled!', '#ffe047');
                 updateUI();
@@ -1258,7 +1289,7 @@
               spawnBurst(b.x, b.y, 6, '#ffffff', 65, 1.8, 60, 0.4);
               addFloater(b.x, b.y - 6, '+1', '#ffe047');
               sfx.banana(gotCount - 1); c.face = 'happy'; c.faceTimer = 0.55;
-              if (stageWon) totalStars[currentStage] = Math.max(totalStars[currentStage], gotCount);
+              if (stageWon) { totalStars[currentStage] = Math.max(totalStars[currentStage], gotCount); saveState(); }
               updateUI();
             }
           }
@@ -2092,6 +2123,12 @@
     loadStage(0);
     resizeCanvas();
     requestAnimationFrame(loop);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
   })();
   </script>
 </body>
