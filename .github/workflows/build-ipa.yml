@@ -1,0 +1,68 @@
+name: Build CUBO3 iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "apple-touch-icon.png"
+      - "icon-512.png"
+      - "favicon.png"
+      - "manifest.webmanifest"
+      - "ios/**"
+      - ".github/workflows/build-ipa.yml"
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Bundle web game assets into iOS app
+        run: |
+          rm -rf ios/App/www
+          mkdir -p ios/App/www
+          cp index.html manifest.webmanifest apple-touch-icon.png icon-512.png favicon.png ios/App/www/
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app bundle
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project CUBO3.xcodeproj \
+            -scheme CUBO3 \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ONLY_ACTIVE_ARCH=NO \
+            clean build
+
+      - name: Package CUBO3.ipa
+        run: |
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/CUBO3.app"
+          test -d "$APP_PATH"
+          rm -rf Payload CUBO3.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/CUBO3.app
+          zip -qry CUBO3.ipa Payload
+          ls -lh CUBO3.ipa
+
+      - name: Upload CUBO3.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CUBO3-unsigned-ipa
+          path: CUBO3.ipa
+          if-no-files-found: error
+          retention-days: 30
