@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cubo3-offline-v1';
+const CACHE_NAME = 'cubo3-offline-v2';
 const ASSETS = [
   './',
   './index.html',
