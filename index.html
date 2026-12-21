@@ -107,49 +107,44 @@
   </style>
 </head>
 <body class="ui-font">
-  <div id="appShell" class="fixed inset-0 w-full h-full flex flex-col overflow-hidden" style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);">
+  <canvas id="game" class="fixed inset-0 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
 
-    <!-- Smooth Rounded Top Bar -->
-    <div id="topBar" class="flex-none flex items-center justify-between gap-1.5 px-2.5 py-1.5 border-b text-xs font-semibold">
-      <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" id="stageBar" aria-label="Stages">
-        <button data-stage="0" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">1</button>
-        <button data-stage="1" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">2</button>
-        <button data-stage="2" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">3</button>
-        <button data-stage="3" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">4</button>
-        <button data-stage="4" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">5</button>
-        <button data-stage="5" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">6</button>
-        <button data-stage="6" class="stage-btn h-[28px] px-2.5 rounded-full border text-xs cursor-pointer transition">Toy</button>
-      </div>
-
-      <div class="flex items-center gap-1 shrink-0">
-        <div id="spriteGroup" class="flex items-center gap-0.5 border rounded-full p-0.5" title="Switch Ice Cube Style (1-3)">
-          <button data-sprite="0" class="sprite-btn min-w-[22px] h-[24px] rounded-full text-xs cursor-pointer transition" title="1: Classic Ice">1</button>
-          <button data-sprite="1" class="sprite-btn min-w-[22px] h-[24px] rounded-full text-xs cursor-pointer transition" title="2: Berry Ice">2</button>
-          <button data-sprite="2" class="sprite-btn min-w-[28px] h-[24px] rounded-full text-xs cursor-pointer transition" title="3: Nano Banana Ice">3✦</button>
-        </div>
-        <button id="btnReset" class="min-w-[28px] h-[28px] rounded-full border text-xs cursor-pointer transition" title="Reset (R)">↺</button>
-        <button id="btnMute" class="min-w-[28px] h-[28px] rounded-full border text-xs cursor-pointer transition" title="SFX (M)">♪</button>
-      </div>
+  <!-- Floating Transparent Top Bar over full-bleed wall -->
+  <div id="topBar" class="fixed flex items-center justify-between gap-1.5 px-2.5 py-1.5 text-xs font-semibold" style="top:0; left:0; right:0; padding-top: calc(env(safe-area-inset-top) + 4px); padding-left: calc(env(safe-area-inset-left) + 8px); padding-right: calc(env(safe-area-inset-right) + 8px); z-index: 10;">
+    <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" id="stageBar" aria-label="Stages">
+      <button data-stage="0" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition backdrop-blur-md">1</button>
+      <button data-stage="1" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition backdrop-blur-md">2</button>
+      <button data-stage="2" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition backdrop-blur-md">3</button>
+      <button data-stage="3" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition backdrop-blur-md">4</button>
+      <button data-stage="4" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition backdrop-blur-md">5</button>
+      <button data-stage="5" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition backdrop-blur-md">6</button>
+      <button data-stage="6" class="stage-btn h-[28px] px-2.5 rounded-full border text-xs cursor-pointer transition backdrop-blur-md">Toy</button>
     </div>
 
-    <!-- Full-Screen Retina Portrait Playfield -->
-    <div id="stageWrap" class="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
-      <canvas id="game" class="cursor-grab active:cursor-grabbing"></canvas>
-      <div id="hudStats" class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums pointer-events-none select-none border backdrop-blur-md shadow-sm">🍌 0/3 · 0</div>
+    <div class="flex items-center gap-1 shrink-0">
+      <div id="spriteGroup" class="flex items-center gap-0.5 border rounded-full p-0.5 backdrop-blur-md" title="Switch Ice Cube Style (1-3)">
+        <button data-sprite="0" class="sprite-btn min-w-[22px] h-[24px] rounded-full text-xs cursor-pointer transition" title="1: Classic Ice">1</button>
+        <button data-sprite="1" class="sprite-btn min-w-[22px] h-[24px] rounded-full text-xs cursor-pointer transition" title="2: Berry Ice">2</button>
+        <button data-sprite="2" class="sprite-btn min-w-[28px] h-[24px] rounded-full text-xs cursor-pointer transition" title="3: Nano Banana Ice">3✦</button>
+      </div>
+      <button id="btnReset" class="min-w-[28px] h-[28px] rounded-full border text-xs cursor-pointer transition backdrop-blur-md" title="Reset (R)">↺</button>
+      <button id="btnMute" class="min-w-[28px] h-[28px] rounded-full border text-xs cursor-pointer transition backdrop-blur-md" title="SFX (M)">♪</button>
     </div>
+  </div>
 
-    <!-- Smooth Bottom Toybox Bar -->
-    <div id="toyBar" class="hidden flex-none flex items-center justify-between gap-1 px-2.5 py-1.5 border-t text-xs font-semibold">
-      <div class="flex items-center gap-1">
-        <button data-tool="flick" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition">Flick</button>
-        <button data-tool="cube" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition">+Cube</button>
-        <button data-tool="jelly" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition">+Jelly</button>
-        <button data-tool="crate" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition">+Crate</button>
-      </div>
-      <div class="flex items-center gap-1">
-        <button id="btnLowG" class="h-[30px] px-2.5 rounded-full border cursor-pointer transition">Low-G</button>
-        <button id="btnClearToys" class="h-[30px] px-2.5 rounded-full border cursor-pointer transition">Clr</button>
-      </div>
+  <div id="hudStats" class="fixed px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums pointer-events-none select-none border backdrop-blur-md shadow-sm" style="top: calc(env(safe-area-inset-top) + 42px); right: calc(env(safe-area-inset-right) + 10px); z-index: 10;">🍌 0/3 · 0</div>
+
+  <!-- Floating Bottom Toybox Bar over wood countertop -->
+  <div id="toyBar" class="hidden fixed flex items-center justify-between gap-1 px-2.5 py-1.5 text-xs font-semibold" style="bottom:0; left:0; right:0; padding-bottom: calc(env(safe-area-inset-bottom) + 6px); padding-left: calc(env(safe-area-inset-left) + 8px); padding-right: calc(env(safe-area-inset-right) + 8px); z-index: 10;">
+    <div class="flex items-center gap-1">
+      <button data-tool="flick" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition backdrop-blur-md">Flick</button>
+      <button data-tool="cube" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition backdrop-blur-md">+Cube</button>
+      <button data-tool="jelly" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition backdrop-blur-md">+Jelly</button>
+      <button data-tool="crate" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition backdrop-blur-md">+Crate</button>
+    </div>
+    <div class="flex items-center gap-1">
+      <button id="btnLowG" class="h-[30px] px-2.5 rounded-full border cursor-pointer transition backdrop-blur-md">Low-G</button>
+      <button id="btnClearToys" class="h-[30px] px-2.5 rounded-full border cursor-pointer transition backdrop-blur-md">Clr</button>
     </div>
   </div>
 
@@ -157,23 +152,21 @@
   (() => {
     'use strict';
 
-    // Logical full-screen iPhone portrait coordinate space
+    // Logical full-bleed iPhone portrait coordinate space (zero side frame walls!)
     const VW = 270;
     const VH = 500;
-    const WALL_L = 10;
-    const WALL_R = 260;
-    const WALL_T = 10;
-    const FLOOR_Y = 478;
+    const WALL_L = 0;
+    const WALL_R = 270;
+    const WALL_T = 0;
+    const FLOOR_Y = 472;
     const MAX_PULL = 96;
     const LAUNCH_MULT = 5.45;
     const BASE_G = 355;
     const FIXED_DT = 1 / 60;
     const SUBSTEPS = 2;
 
-    const appShell = document.getElementById('appShell');
     const topBar = document.getElementById('topBar');
     const toyBar = document.getElementById('toyBar');
-    const stageWrap = document.getElementById('stageWrap');
     const spriteGroup = document.getElementById('spriteGroup');
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
@@ -187,29 +180,31 @@
     const spriteButtons = [...document.querySelectorAll('.sprite-btn')];
     const toolButtons = [...document.querySelectorAll('.tool-btn')];
 
-    // Retina HiDPI exact-fit canvas scaling
-    let renderScaleX = 1;
-    let renderScaleY = 1;
+    // Full-screen Retina HiDPI scaling (fills 100% of screen edge-to-edge with zero bars!)
+    let cssScale = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+    let dpr = 1;
+    let visL = 0, visR = VW, visT = 0, visB = VH;
+
     function resizeCanvas() {
-      const w = stageWrap.clientWidth;
-      const h = stageWrap.clientHeight;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
       if (!w || !h) return;
-      const aspect = VW / VH;
-      let cw = w;
-      let ch = w / aspect;
-      if (ch > h) {
-        ch = h;
-        cw = h * aspect;
-      }
-      const cssW = Math.floor(cw);
-      const cssH = Math.floor(ch);
-      const dpr = Math.min(3, window.devicePixelRatio || 1);
-      canvas.style.width = cssW + 'px';
-      canvas.style.height = cssH + 'px';
-      canvas.width = Math.max(1, Math.round(cssW * dpr));
-      canvas.height = Math.max(1, Math.round(cssH * dpr));
-      renderScaleX = canvas.width / VW;
-      renderScaleY = canvas.height / VH;
+      dpr = Math.min(3, window.devicePixelRatio || 1);
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+
+      cssScale = Math.min(w / VW, h / VH);
+      offsetX = (w - VW * cssScale) * 0.5;
+      offsetY = h - VH * cssScale;
+
+      visL = -offsetX / cssScale;
+      visR = (w - offsetX) / cssScale;
+      visT = -offsetY / cssScale;
+      visB = (h - offsetY) / cssScale;
       ctx.imageSmoothingEnabled = true;
     }
     window.addEventListener('resize', resizeCanvas);
@@ -381,12 +376,9 @@
           fairy: '#ffe785'
         };
       }
-      document.body.style.background = P.shellBg;
-      appShell.style.background = P.shellBg;
-      topBar.style.background = P.barBg;
-      topBar.style.borderColor = P.barBorder;
-      toyBar.style.background = P.barBg;
-      toyBar.style.borderColor = P.barBorder;
+      document.body.style.background = P.wallTop;
+      topBar.style.background = 'transparent';
+      toyBar.style.background = 'transparent';
       spriteGroup.style.borderColor = P.btnBorder;
       btnReset.style.background = P.btnBg;
       btnReset.style.color = P.btnFg;
@@ -594,47 +586,47 @@
     const STAGES = [
       {
         name: '1 · Morning Shelf',
-        spawn: { x: 60, y: 456 },
-        cup: { x: 182, y: 214, w: 52, h: 36 },
+        spawn: { x: 60, y: 452 },
+        cup: { x: 186, y: 214, w: 52, h: 36 },
         platforms: [
-          { x: 10, y: 358, w: 86, h: 14 },
-          { x: 126, y: 250, w: 134, h: 16 }
+          { x: -6, y: 358, w: 102, h: 14 },
+          { x: 126, y: 250, w: 150, h: 16 }
         ],
         ramps: [], jellies: [], fans: [], orbits: [], warms: [], crates: [],
         bananas: [
           { x: 58, y: 304 },
           { x: 118, y: 210 },
-          { x: 198, y: 174 }
+          { x: 202, y: 174 }
         ]
       },
       {
         name: '2 · Jelly Bounce',
-        spawn: { x: 48, y: 456 },
-        cup: { x: 182, y: 290, w: 52, h: 36 },
+        spawn: { x: 48, y: 452 },
+        cup: { x: 186, y: 290, w: 52, h: 36 },
         platforms: [
           { x: 124, y: 212, w: 16, h: 266 },
-          { x: 164, y: 326, w: 96, h: 16 }
+          { x: 164, y: 326, w: 112, h: 16 }
         ],
         ramps: [
-          { x1: 198, y1: 68, x2: 258, y2: 138 }
+          { x1: 204, y1: 68, x2: 268, y2: 138 }
         ],
         jellies: [
-          { x: 84, y: 450, r: 17 }
+          { x: 84, y: 444, r: 17 }
         ],
         fans: [], orbits: [], warms: [], crates: [],
         bananas: [
           { x: 84, y: 314 },
           { x: 132, y: 148 },
-          { x: 208, y: 206 }
+          { x: 212, y: 206 }
         ]
       },
       {
         name: '3 · Crates & Clatter',
-        spawn: { x: 135, y: 456 },
-        cup: { x: 180, y: 128, w: 52, h: 36 },
+        spawn: { x: 135, y: 452 },
+        cup: { x: 184, y: 128, w: 52, h: 36 },
         platforms: [
           { x: 70, y: 294, w: 130, h: 16 },
-          { x: 162, y: 164, w: 98, h: 16 }
+          { x: 162, y: 164, w: 114, h: 16 }
         ],
         ramps: [],
         jellies: [
@@ -651,39 +643,39 @@
         bananas: [
           { x: 52, y: 240 },
           { x: 128, y: 198 },
-          { x: 206, y: 92 }
+          { x: 210, y: 92 }
         ]
       },
       {
         name: '4 · Breeze Tower',
-        spawn: { x: 50, y: 454 },
-        cup: { x: 186, y: 118, w: 52, h: 36 },
+        spawn: { x: 50, y: 450 },
+        cup: { x: 190, y: 118, w: 52, h: 36 },
         platforms: [
-          { x: 10, y: 286, w: 72, h: 14 },
-          { x: 170, y: 154, w: 90, h: 16 }
+          { x: -6, y: 286, w: 88, h: 14 },
+          { x: 170, y: 154, w: 106, h: 16 }
         ],
         ramps: [], jellies: [],
         fans: [
-          { x: 104, y: 128, w: 62, h: 342, fx: 10, fy: -590 }
+          { x: 104, y: 128, w: 62, h: 336, fx: 10, fy: -590 }
         ],
         orbits: [],
         warms: [
-          { x: 170, y: 468, w: 88, h: 10 }
+          { x: 170, y: 462, w: 100, h: 10 }
         ],
         crates: [],
         bananas: [
           { x: 135, y: 340 },
           { x: 135, y: 224 },
-          { x: 204, y: 82 }
+          { x: 208, y: 82 }
         ]
       },
       {
         name: '5 · Orbit Tea',
-        spawn: { x: 54, y: 454 },
+        spawn: { x: 54, y: 450 },
         cup: { x: 109, y: 86, w: 52, h: 36 },
         platforms: [
-          { x: 10, y: 248, w: 34, h: 16 },
-          { x: 226, y: 248, w: 34, h: 16 },
+          { x: -6, y: 248, w: 50, h: 16 },
+          { x: 226, y: 248, w: 50, h: 16 },
           { x: 88, y: 122, w: 94, h: 14 }
         ],
         ramps: [], jellies: [], fans: [],
@@ -699,20 +691,20 @@
       },
       {
         name: '6 · Toybox Remix',
-        spawn: { x: 48, y: 454 },
+        spawn: { x: 48, y: 450 },
         cup: { x: 104, y: 96, w: 52, h: 36 },
         platforms: [
           { x: 182, y: 382, w: 68, h: 12 },
           { x: 82, y: 132, w: 96, h: 14 }
         ],
         ramps: [
-          { x1: 12, y1: 92, x2: 78, y2: 40 }
+          { x1: 6, y1: 92, x2: 74, y2: 40 }
         ],
         jellies: [
-          { x: 114, y: 450, r: 15 }
+          { x: 114, y: 444, r: 15 }
         ],
         fans: [
-          { x: 178, y: 224, w: 56, h: 246, fx: -14, fy: -580 }
+          { x: 178, y: 224, w: 56, h: 240, fx: -14, fy: -580 }
         ],
         orbits: [
           { x: 84, y: 226, r: 14, pullR: 90, strength: 380 }
@@ -731,32 +723,32 @@
       {
         name: 'Toybox',
         toybox: true,
-        spawn: { x: 58, y: 454 },
-        cup: { x: 182, y: 204, w: 52, h: 36 },
+        spawn: { x: 58, y: 450 },
+        cup: { x: 186, y: 204, w: 52, h: 36 },
         platforms: [
-          { x: 164, y: 240, w: 96, h: 14 }
+          { x: 164, y: 240, w: 112, h: 14 }
         ],
         ramps: [
-          { x1: 208, y1: 56, x2: 258, y2: 112 }
+          { x1: 212, y1: 56, x2: 268, y2: 112 }
         ],
         jellies: [
-          { x: 94, y: 450, r: 16 }
+          { x: 94, y: 444, r: 16 }
         ],
         fans: [
-          { x: 174, y: 274, w: 54, h: 196, fx: 0, fy: -520 }
+          { x: 174, y: 274, w: 54, h: 190, fx: 0, fy: -520 }
         ],
         orbits: [
           { x: 86, y: 212, r: 14, pullR: 86, strength: 335 }
         ],
         warms: [],
         crates: [
-          { x: 116, y: 456, s: 20 },
-          { x: 138, y: 456, s: 20 },
-          { x: 127, y: 434, s: 20 }
+          { x: 116, y: 450, s: 20 },
+          { x: 138, y: 450, s: 20 },
+          { x: 127, y: 428, s: 20 }
         ],
         bananas: [
           { x: 94, y: 336 },
-          { x: 204, y: 158 },
+          { x: 208, y: 158 },
           { x: 86, y: 146 }
         ]
       }
@@ -925,8 +917,8 @@
     function toVirtual(e) {
       const rect = canvas.getBoundingClientRect();
       return {
-        x: ((e.clientX - rect.left) / rect.width) * VW,
-        y: ((e.clientY - rect.top) / rect.height) * VH
+        x: (e.clientX - rect.left - offsetX) / cssScale,
+        y: (e.clientY - rect.top - offsetY) / cssScale
       };
     }
 
@@ -1423,46 +1415,52 @@
     }
 
     function drawBackground() {
-      // Soft vertical gradient cozy wall
-      const wg = ctx.createLinearGradient(0, 0, 0, 300);
+      const fullW = visR - visL;
+      const wallH = Math.max(300, FLOOR_Y - visT);
+
+      // Soft vertical gradient cozy wall extending seamlessly behind Dynamic Island & edges
+      const wg = ctx.createLinearGradient(0, visT, 0, 300);
       wg.addColorStop(0, P.wallTop);
       wg.addColorStop(1, P.wallBot);
       ctx.fillStyle = wg;
-      ctx.fillRect(0, 0, VW, VH);
+      ctx.fillRect(visL, visT, fullW, wallH + 40);
 
-      // Gentle vertical wallpaper bands
+      // Gentle vertical wallpaper bands spanning full screen width
       ctx.fillStyle = P.stripe;
-      for (let x = 10; x < VW - 10; x += 26) ctx.fillRect(x, 0, 12, 290);
+      const stripeStart = Math.floor(visL / 26) * 26;
+      for (let x = stripeStart; x < visR + 26; x += 26) {
+        ctx.fillRect(x, visT, 12, 290 - visT);
+      }
 
-      // Smooth rounded subway ceramic backsplash tiles
+      // Smooth rounded subway ceramic backsplash tiles spanning edge-to-edge
       const ty0 = 290;
       for (let row = 0; row * 18 + ty0 < FLOOR_Y; row++) {
         const y = ty0 + row * 18;
         const off = (row % 2) * 14;
-        for (let x = WALL_L - off; x < WALL_R; x += 28) {
+        const tileStart = Math.floor(visL / 28) * 28 - 28;
+        for (let x = tileStart; x < visR + 28; x += 28) {
           ctx.fillStyle = ((Math.floor(x / 28) + row) % 2 === 0) ? P.tileA : P.tileB;
-          rr(x + 1, y + 1, 26, 16, 3);
+          rr(x + off + 1, y + 1, 26, 16, 3);
           ctx.fill();
           ctx.strokeStyle = P.tileLine;
           ctx.lineWidth = 0.7;
           ctx.stroke();
-          // Tiny porcelain top sheen
           ctx.fillStyle = 'rgba(255,255,255,0.16)';
-          ctx.fillRect(x + 3, y + 2.5, 22, 1.8);
+          ctx.fillRect(x + off + 3, y + 2.5, 22, 1.8);
         }
       }
 
-      // Soft warm fairy lights draping gracefully along upper wall
+      // Soft warm fairy lights draping gracefully edge-to-edge
       ctx.strokeStyle = P.outline;
       ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.moveTo(WALL_L, 20);
-      ctx.quadraticCurveTo(VW / 2, 50, WALL_R, 20);
+      ctx.moveTo(visL, 18);
+      ctx.quadraticCurveTo((visL + visR) / 2, 48, visR, 18);
       ctx.stroke();
       for (let i = 1; i <= 7; i++) {
         const t = i / 8;
-        const bx = WALL_L + t * (WALL_R - WALL_L);
-        const by = (1-t)*(1-t)*20 + 2*(1-t)*t*50 + t*t*20;
+        const bx = visL + t * fullW;
+        const by = (1-t)*(1-t)*18 + 2*(1-t)*t*48 + t*t*18;
         const pulse = 0.75 + Math.sin(animTime * 2.4 + i * 1.1) * 0.25;
         const glow = ctx.createRadialGradient(bx, by + 2.5, 0.5, bx, by + 2.5, 11);
         glow.addColorStop(0, `rgba(255, 224, 110, ${0.52 * pulse})`);
@@ -1473,7 +1471,7 @@
         ctx.beginPath(); ctx.arc(bx, by + 2.5, 2.5, 0, Math.PI * 2); ctx.fill();
       }
 
-      // Smooth Dome Pendant Lamp + Soft Light Cone
+      // Smooth Dome Pendant Lamp hanging from very top edge of screen
       const lx = 192;
       const cone = ctx.createLinearGradient(0, 42, 0, 195);
       cone.addColorStop(0, P.lampGlow);
@@ -1485,7 +1483,7 @@
       ctx.closePath(); ctx.fill();
 
       ctx.strokeStyle = P.outline; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(lx, WALL_T); ctx.lineTo(lx, 31); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(lx, visT); ctx.lineTo(lx, 31); ctx.stroke();
 
       const shade = ctx.createLinearGradient(lx - 14, 30, lx + 14, 42);
       shade.addColorStop(0, P.lampShade);
@@ -1497,26 +1495,18 @@
       ctx.fillStyle = '#fff8c9';
       ctx.beginPath(); ctx.ellipse(lx, 42, 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
 
-      // Smooth Outer Frame Walls & Ceiling
-      ctx.fillStyle = P.trim;
-      ctx.fillRect(0, 0, WALL_L, VH);
-      ctx.fillRect(WALL_R, 0, VW - WALL_R, VH);
-      ctx.fillRect(0, 0, VW, WALL_T);
-      ctx.fillStyle = P.trimHi;
-      ctx.fillRect(WALL_L - 1.5, WALL_T, 1.5, FLOOR_Y - WALL_T);
-      ctx.fillRect(WALL_R, WALL_T, 1.5, FLOOR_Y - WALL_T);
-
-      // Smooth Rich Wooden Countertop
-      const cg = ctx.createLinearGradient(0, FLOOR_Y, 0, VH);
+      // Seamless Rich Wooden Countertop extending all the way down behind the home bar
+      const counterH = Math.max(VH - FLOOR_Y, visB - FLOOR_Y) + 2;
+      const cg = ctx.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + counterH);
       cg.addColorStop(0, P.woodTop);
       cg.addColorStop(0.28, P.woodMid);
       cg.addColorStop(1, P.woodDark);
       ctx.fillStyle = cg;
-      ctx.fillRect(0, FLOOR_Y, VW, VH - FLOOR_Y);
+      ctx.fillRect(visL, FLOOR_Y, fullW, counterH);
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.fillRect(0, FLOOR_Y, VW, 2);
+      ctx.fillRect(visL, FLOOR_Y, fullW, 2);
       ctx.fillStyle = P.outline;
-      ctx.fillRect(0, FLOOR_Y - 1, VW, 1);
+      ctx.fillRect(visL, FLOOR_Y - 1, fullW, 1);
       // Subtle wood grain highlights
       ctx.fillStyle = 'rgba(255,255,255,0.06)';
       ctx.fillRect(22, FLOOR_Y + 9, 88, 1.5);
@@ -1995,7 +1985,7 @@
 
     function draw() {
       ctx.save();
-      ctx.setTransform(renderScaleX, 0, 0, renderScaleY, 0, 0);
+      ctx.setTransform(cssScale * dpr, 0, 0, cssScale * dpr, offsetX * dpr, offsetY * dpr);
       if (shake > 0.2) {
         ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
       }
