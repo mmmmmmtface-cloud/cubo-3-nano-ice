@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="CUBO 3" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#f4e6d2" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#191529" media="(prefers-color-scheme: dark)" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>CUBO 3: Nano Ice</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      background: #191529;
+      color: #fff6e8;
+      -webkit-font-smoothing: antialiased;
+    }
+    @media (prefers-color-scheme: light) {
+      html, body { background: #f4e6d2; color: #3f261b; }
+    }
+    .ui-font {
+      font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fixed { position: fixed; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .top-3 { top: 12px; }
+    .right-3 { right: 12px; }
+    .w-full { width: 100%; }
+    .h-full { height: 100%; }
+    .flex { display: flex; }
+    .hidden { display: none !important; }
+    .flex-col { flex-direction: column; }
+    .flex-none { flex: none; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .min-h-0 { min-height: 0; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-0\.5 { gap: 2px; }
+    .gap-1 { gap: 4px; }
+    .gap-1\.5 { gap: 6px; }
+    .px-2 { padding-left: 8px; padding-right: 8px; }
+    .px-2\.5 { padding-left: 10px; padding-right: 10px; }
+    .py-1 { padding-top: 4px; padding-bottom: 4px; }
+    .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
+    .p-0\.5 { padding: 2px; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border-width: 1px; border-style: solid; }
+    .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+    .border-t { border-top-width: 1px; border-top-style: solid; }
+    .text-xs { font-size: 12px; line-height: 1; }
+    .font-semibold { font-weight: 600; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .pointer-events-none { pointer-events: none; }
+    .select-none { user-select: none; -webkit-user-select: none; }
+    .backdrop-blur-md { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .shadow-sm { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); }
+    .cursor-pointer { cursor: pointer; }
+    .cursor-grab { cursor: grab; }
+    .active\:cursor-grabbing:active { cursor: grabbing; }
+    .transition { transition: background 140ms ease, color 140ms ease, transform 80ms ease; }
+    button {
+      font-family: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      padding: 0;
+      margin: 0;
+      border-color: transparent;
+    }
+    button:active { transform: scale(0.95); }
+    .min-w-\[22px\] { min-width: 22px; }
+    .min-w-\[26px\] { min-width: 26px; }
+    .min-w-\[28px\] { min-width: 28px; }
+    .h-\[24px\] { height: 24px; }
+    .h-\[28px\] { height: 28px; }
+    .h-\[30px\] { height: 30px; }
+    canvas#game {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      display: block;
+    }
+  </style>
+</head>
+<body class="ui-font">
+  <div id="appShell" class="fixed inset-0 w-full h-full flex flex-col overflow-hidden" style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right);">
+
+    <!-- Smooth Rounded Top Bar -->
+    <div id="topBar" class="flex-none flex items-center justify-between gap-1.5 px-2.5 py-1.5 border-b text-xs font-semibold">
+      <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" id="stageBar" aria-label="Stages">
+        <button data-stage="0" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">1</button>
+        <button data-stage="1" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">2</button>
+        <button data-stage="2" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">3</button>
+        <button data-stage="3" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">4</button>
+        <button data-stage="4" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">5</button>
+        <button data-stage="5" class="stage-btn min-w-[26px] h-[28px] px-2 rounded-full border text-xs cursor-pointer transition">6</button>
+        <button data-stage="6" class="stage-btn h-[28px] px-2.5 rounded-full border text-xs cursor-pointer transition">Toy</button>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <div id="spriteGroup" class="flex items-center gap-0.5 border rounded-full p-0.5" title="Switch Ice Cube Style (1-3)">
+          <button data-sprite="0" class="sprite-btn min-w-[22px] h-[24px] rounded-full text-xs cursor-pointer transition" title="1: Classic Ice">1</button>
+          <button data-sprite="1" class="sprite-btn min-w-[22px] h-[24px] rounded-full text-xs cursor-pointer transition" title="2: Berry Ice">2</button>
+          <button data-sprite="2" class="sprite-btn min-w-[28px] h-[24px] rounded-full text-xs cursor-pointer transition" title="3: Nano Banana Ice">3✦</button>
+        </div>
+        <button id="btnReset" class="min-w-[28px] h-[28px] rounded-full border text-xs cursor-pointer transition" title="Reset (R)">↺</button>
+        <button id="btnMute" class="min-w-[28px] h-[28px] rounded-full border text-xs cursor-pointer transition" title="SFX (M)">♪</button>
+      </div>
+    </div>
+
+    <!-- Full-Screen Retina Portrait Playfield -->
+    <div id="stageWrap" class="relative flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden">
+      <canvas id="game" class="cursor-grab active:cursor-grabbing"></canvas>
+      <div id="hudStats" class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums pointer-events-none select-none border backdrop-blur-md shadow-sm">🍌 0/3 · 0</div>
+    </div>
+
+    <!-- Smooth Bottom Toybox Bar -->
+    <div id="toyBar" class="hidden flex-none flex items-center justify-between gap-1 px-2.5 py-1.5 border-t text-xs font-semibold">
+      <div class="flex items-center gap-1">
+        <button data-tool="flick" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition">Flick</button>
+        <button data-tool="cube" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition">+Cube</button>
+        <button data-tool="jelly" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition">+Jelly</button>
+        <button data-tool="crate" class="tool-btn h-[30px] px-2.5 rounded-full border cursor-pointer transition">+Crate</button>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btnLowG" class="h-[30px] px-2.5 rounded-full border cursor-pointer transition">Low-G</button>
+        <button id="btnClearToys" class="h-[30px] px-2.5 rounded-full border cursor-pointer transition">Clr</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // Logical full-screen iPhone portrait coordinate space
+    const VW = 270;
+    const VH = 500;
+    const WALL_L = 10;
+    const WALL_R = 260;
+    const WALL_T = 10;
+    const FLOOR_Y = 478;
+    const MAX_PULL = 96;
+    const LAUNCH_MULT = 5.45;
+    const BASE_G = 355;
+    const FIXED_DT = 1 / 60;
+    const SUBSTEPS = 2;
+
+    const appShell = document.getElementById('appShell');
+    const topBar = document.getElementById('topBar');
+    const toyBar = document.getElementById('toyBar');
+    const stageWrap = document.getElementById('stageWrap');
+    const spriteGroup = document.getElementById('spriteGroup');
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const hudStats = document.getElementById('hudStats');
+    const btnReset = document.getElementById('btnReset');
+    const btnMute = document.getElementById('btnMute');
+    const btnLowG = document.getElementById('btnLowG');
+    const btnClearToys = document.getElementById('btnClearToys');
+    const stageButtons = [...document.querySelectorAll('.stage-btn')];
+    const spriteButtons = [...document.querySelectorAll('.sprite-btn')];
+    const toolButtons = [...document.querySelectorAll('.tool-btn')];
+
+    // Retina HiDPI exact-fit canvas scaling
+    let renderScaleX = 1;
+    let renderScaleY = 1;
+    function resizeCanvas() {
+      const w = stageWrap.clientWidth;
+      const h = stageWrap.clientHeight;
+      if (!w || !h) return;
+      const aspect = VW / VH;
+      let cw = w;
+      let ch = w / aspect;
+      if (ch > h) {
+        ch = h;
+        cw = h * aspect;
+      }
+      const cssW = Math.floor(cw);
+      const cssH = Math.floor(ch);
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      canvas.style.width = cssW + 'px';
+      canvas.style.height = cssH + 'px';
+      canvas.width = Math.max(1, Math.round(cssW * dpr));
+      canvas.height = Math.max(1, Math.round(cssH * dpr));
+      renderScaleX = canvas.width / VW;
+      renderScaleY = canvas.height / VH;
+      ctx.imageSmoothingEnabled = true;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 80));
+
+    // Rounded rectangle helper (safe across Safari versions)
+    function rr(x, y, w, h, r) {
+      const rad = Math.min(r, Math.abs(w) * 0.5, Math.abs(h) * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    // ---------- Theme Palette (Cozy Morning Cafe / Cozy Twilight Lounge) ----------
+    let P = {};
+    function isLightTheme() {
+      const cls = document.documentElement.classList;
+      if (cls.contains('light')) return true;
+      if (cls.contains('dark')) return false;
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+      if (bg.startsWith('#')) {
+        const hex = bg.length === 4 ? '#' + bg[1]+bg[1] + bg[2]+bg[2] + bg[3]+bg[3] : bg;
+        const r = parseInt(hex.slice(1,3), 16), g = parseInt(hex.slice(3,5), 16), b = parseInt(hex.slice(5,7), 16);
+        return (r * 0.299 + g * 0.587 + b * 0.114) > 135;
+      }
+      const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (m) return (m[1]*0.299 + m[2]*0.587 + m[3]*0.114) > 135;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    }
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: light)');
+      if (mq.addEventListener) mq.addEventListener('change', () => { updatePalette(); draw(); });
+    }
+
+    function updatePalette() {
+      const light = isLightTheme();
+      if (light) {
+        P = {
+          light: true,
+          shellBg: '#f4e6d2',
+          barBg: 'rgba(248, 236, 217, 0.92)',
+          barBorder: 'rgba(168, 125, 86, 0.35)',
+          btnBg: 'rgba(255, 250, 240, 0.92)',
+          btnFg: '#442b20',
+          btnBorder: 'rgba(168, 125, 86, 0.4)',
+          activeBg: '#ffd24c',
+          activeFg: '#2c1c0c',
+          wallTop: '#fcf3e4',
+          wallBot: '#f0dec4',
+          stripe: 'rgba(218, 186, 148, 0.18)',
+          tileA: '#e0f1eb',
+          tileB: '#d1e8e0',
+          tileLine: 'rgba(130, 173, 162, 0.35)',
+          winFrame: '#8c6042',
+          winSkyTop: '#8fd1f8',
+          winSkyBot: '#d6f1ff',
+          winCloud: 'rgba(255, 253, 247, 0.94)',
+          winSun: '#ffe999',
+          trim: '#754c33',
+          trimHi: '#9b6b4a',
+          woodTop: '#e3ac72',
+          woodMid: '#c48349',
+          woodDark: '#915b2d',
+          outline: 'rgba(72, 43, 28, 0.55)',
+          shelfTop: '#ebb880',
+          shelfBot: '#ba7a43',
+          lampShade: '#f5be4f',
+          lampShadeDark: '#cc8f25',
+          lampGlow: 'rgba(255, 224, 130, 0.28)',
+          text: '#3f261b',
+          badgeBg: 'rgba(255, 251, 242, 0.88)',
+          badgeBorder: 'rgba(168, 125, 86, 0.4)',
+          cupBody: '#ffffff',
+          cupShade: '#d9eaf2',
+          cupLiquidTop: '#82d8fa',
+          cupLiquidBot: '#39b3e8',
+          straw: '#f07489',
+          shadow: 'rgba(72, 43, 28, 0.18)',
+          aimDot: 'rgba(72, 43, 28, 0.72)',
+          aimDotHi: '#ffb703',
+          fanMetal: '#7a9ab0',
+          fanLight: '#c7dfed',
+          fanWind: 'rgba(105, 200, 245, 0.25)',
+          warmBase: '#d95d43',
+          warmGlow: '#ffb36b',
+          orbitCore: '#8d6ef5',
+          orbitRim: '#e0d6ff',
+          orbitRing: 'rgba(141, 110, 245, 0.4)',
+          jellyTop: '#ff8fb3',
+          jellyMid: '#ff5d92',
+          jellyDark: '#c9386b',
+          jellyStem: '#faebd4',
+          crateTop: '#ebb777',
+          crateMid: '#cf914c',
+          crateDark: '#9e662b',
+          pot: '#d1734d',
+          potDark: '#ad5332',
+          plant: '#68b366',
+          plantHi: '#9ee082',
+          fairy: '#ffe066'
+        };
+      } else {
+        P = {
+          light: false,
+          shellBg: '#191529',
+          barBg: 'rgba(30, 25, 48, 0.92)',
+          barBorder: 'rgba(130, 110, 170, 0.28)',
+          btnBg: 'rgba(46, 39, 71, 0.88)',
+          btnFg: '#fff6e8',
+          btnBorder: 'rgba(135, 118, 176, 0.35)',
+          activeBg: '#ffd44f',
+          activeFg: '#24180c',
+          wallTop: '#262040',
+          wallBot: '#1d1933',
+          stripe: 'rgba(110, 92, 160, 0.08)',
+          tileA: '#2a3448',
+          tileB: '#232c3e',
+          tileLine: 'rgba(12, 16, 26, 0.45)',
+          winFrame: '#5e433a',
+          winSkyTop: '#0d1330',
+          winSkyBot: '#252b57',
+          winCloud: 'rgba(92, 102, 158, 0.35)',
+          winSun: '#fff0ad',
+          trim: '#141022',
+          trimHi: '#342a4d',
+          woodTop: '#ad784e',
+          woodMid: '#7d502f',
+          woodDark: '#4f301a',
+          outline: 'rgba(14, 10, 24, 0.65)',
+          shelfTop: '#bd8556',
+          shelfBot: '#704526',
+          lampShade: '#f2be52',
+          lampShadeDark: '#b87f1e',
+          lampGlow: 'rgba(255, 200, 105, 0.16)',
+          text: '#fff6e8',
+          badgeBg: 'rgba(30, 25, 48, 0.86)',
+          badgeBorder: 'rgba(140, 122, 184, 0.36)',
+          cupBody: '#f2f7ff',
+          cupShade: '#b8cae0',
+          cupLiquidTop: '#6cd2fa',
+          cupLiquidBot: '#2ca2db',
+          straw: '#f57690',
+          shadow: 'rgba(8, 5, 18, 0.38)',
+          aimDot: 'rgba(255, 246, 232, 0.78)',
+          aimDotHi: '#ffd84d',
+          fanMetal: '#556c82',
+          fanLight: '#97b8d4',
+          fanWind: 'rgba(120, 220, 255, 0.2)',
+          warmBase: '#cc4e3b',
+          warmGlow: '#ffa559',
+          orbitCore: '#a47eff',
+          orbitRim: '#e8e0ff',
+          orbitRing: 'rgba(164, 126, 255, 0.45)',
+          jellyTop: '#ff96ba',
+          jellyMid: '#ff5c93',
+          jellyDark: '#bf3062',
+          jellyStem: '#ead9c3',
+          crateTop: '#d49a5d',
+          crateMid: '#a36b34',
+          crateDark: '#69401a',
+          pot: '#ba6241',
+          potDark: '#8a4025',
+          plant: '#53a15d',
+          plantHi: '#8cd689',
+          fairy: '#ffe785'
+        };
+      }
+      document.body.style.background = P.shellBg;
+      appShell.style.background = P.shellBg;
+      topBar.style.background = P.barBg;
+      topBar.style.borderColor = P.barBorder;
+      toyBar.style.background = P.barBg;
+      toyBar.style.borderColor = P.barBorder;
+      spriteGroup.style.borderColor = P.btnBorder;
+      btnReset.style.background = P.btnBg;
+      btnReset.style.color = P.btnFg;
+      btnReset.style.borderColor = P.btnBorder;
+      btnMute.style.background = P.btnBg;
+      btnMute.style.color = P.btnFg;
+      btnMute.style.borderColor = P.btnBorder;
+      hudStats.style.background = P.badgeBg;
+      hudStats.style.color = P.text;
+      hudStats.style.borderColor = P.badgeBorder;
+      updateUI();
+      styleToyButtons();
+    }
+
+    function styleToyButtons() {
+      toolButtons.forEach(btn => {
+        const active = btn.dataset.tool === toyTool;
+        btn.style.background = active ? P.activeBg : P.btnBg;
+        btn.style.color = active ? P.activeFg : P.btnFg;
+        btn.style.borderColor = active ? '#b8820b' : P.btnBorder;
+      });
+      btnLowG.style.background = lowGravity ? '#72d1ff' : P.btnBg;
+      btnLowG.style.color = lowGravity ? '#142433' : P.btnFg;
+      btnLowG.style.borderColor = lowGravity ? '#2d82b5' : P.btnBorder;
+      btnClearToys.style.background = P.btnBg;
+      btnClearToys.style.color = P.btnFg;
+      btnClearToys.style.borderColor = P.btnBorder;
+    }
+
+    window.addEventListener('themechange', () => {
+      updatePalette();
+      draw();
+    });
+
+    // ---------- Cozy Soft Web Audio Synth ----------
+    let audioCtx = null;
+    let muted = false;
+
+    function ensureAudio() {
+      if (muted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(type, f1, f2, dur, vol = 0.08, delay = 0) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      const t = ac.currentTime + delay;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, t);
+      if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    }
+
+    const sfx = {
+      launch(power) {
+        const base = 190 + power * 130;
+        playTone('sine', base, base * 1.85, 0.14, 0.09);
+        playTone('triangle', base * 0.5, base * 0.9, 0.09, 0.035);
+      },
+      iceClink(strength) {
+        const v = Math.min(1, strength / 320);
+        if (v < 0.1) return;
+        const p = 780 + v * 520 + Math.random() * 140;
+        playTone('sine', p, p * 0.85, 0.08, 0.05 * v);
+        playTone('sine', p * 1.6, p * 1.35, 0.05, 0.025 * v);
+      },
+      jelly() {
+        playTone('sine', 210, 560, 0.18, 0.09);
+        playTone('sine', 300, 440, 0.12, 0.045, 0.04);
+      },
+      crate(strength) {
+        const v = Math.min(1, strength / 260);
+        if (v < 0.12) return;
+        playTone('triangle', 145 + Math.random() * 40, 68, 0.075, 0.05 * v);
+      },
+      banana(idx) {
+        const notes = [587.33, 739.99, 880, 1174.66];
+        const f = notes[Math.min(idx, notes.length - 1)];
+        playTone('sine', f, f * 1.02, 0.1, 0.06);
+        playTone('sine', f * 1.5, f * 1.5, 0.18, 0.055, 0.06);
+      },
+      win() {
+        const seq = [523.25, 659.25, 783.99, 1046.5];
+        seq.forEach((f, i) => {
+          playTone('sine', f, f, 0.24, 0.075, i * 0.075);
+          playTone('triangle', f * 2, f * 2, 0.14, 0.025, i * 0.075 + 0.02);
+        });
+      },
+      sizzle() {
+        playTone('triangle', 980, 360, 0.05, 0.015);
+      },
+      pop() {
+        playTone('sine', 420, 760, 0.09, 0.05);
+      }
+    };
+
+    // ---------- 3 Glossy Vector Ice Cube Styles ----------
+    const SPRITES = [
+      {
+        name: 'Classic',
+        badge: '#6ecdf5',
+        top: '#d9f6ff',
+        mid: '#87ddfa',
+        bot: '#4aaee0',
+        stroke: '#2b6b96',
+        cheek: 'rgba(255, 148, 184, 0.72)',
+        eye: '#1c3554',
+        detail: 'classic'
+      },
+      {
+        name: 'Berry',
+        badge: '#ff96c0',
+        top: '#ffe6f1',
+        mid: '#ffadc9',
+        bot: '#e876a3',
+        stroke: '#8a3560',
+        cheek: 'rgba(255, 92, 140, 0.65)',
+        eye: '#4a1d39',
+        detail: 'berry'
+      },
+      {
+        // SPRITE 3: ICONIC NANO BANANA ICE CUBE
+        name: 'Nano Bana',
+        badge: '#ffe047',
+        top: '#e3fbff',
+        mid: '#8ce6ff',
+        bot: '#3cb3de',
+        stroke: '#23628a',
+        cheek: 'rgba(255, 138, 174, 0.72)',
+        eye: '#1a304a',
+        detail: 'nanobana'
+      }
+    ];
+
+    // Smooth curved vector banana drawer
+    function drawBananaShape(x, y, scale, rot = -0.35, withGlow = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.scale(scale, scale);
+
+      if (withGlow) {
+        const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 13);
+        g.addColorStop(0, 'rgba(255, 224, 71, 0.55)');
+        g.addColorStop(1, 'rgba(255, 224, 71, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Main crescent curve
+      const bg = ctx.createLinearGradient(-7, -7, 7, 7);
+      bg.addColorStop(0, '#fff280');
+      bg.addColorStop(0.55, '#ffd426');
+      bg.addColorStop(1, '#e69f00');
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = '#6e470f';
+      ctx.lineWidth = 1.25;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-6, -5);
+      ctx.quadraticCurveTo(1, -2, 6, -5);
+      ctx.quadraticCurveTo(9, 4, -2, 7);
+      ctx.quadraticCurveTo(-9, 6, -6, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glossy highlight curve
+      ctx.strokeStyle = 'rgba(255, 255, 235, 0.8)';
+      ctx.lineWidth = 1.1;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3.5, 2.2);
+      ctx.quadraticCurveTo(1.5, 3.2, 4.2, -1);
+      ctx.stroke();
+
+      // Green stem tip
+      ctx.fillStyle = '#65b33e';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(4.8, -7.2, 2.6, 3.2, 1) : ctx.rect(4.8, -7.2, 2.6, 3.2);
+      ctx.fill();
+
+      // Tiny brown bottom nub
+      ctx.fillStyle = '#5c3c16';
+      ctx.beginPath(); ctx.arc(-6, -5, 1.1, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+    }
+
+    // ---------- 6 Full-Screen Portrait Stages + Toybox ----------
+    const STAGES = [
+      {
+        name: '1 · Morning Shelf',
+        spawn: { x: 60, y: 456 },
+        cup: { x: 182, y: 214, w: 52, h: 36 },
+        platforms: [
+          { x: 10, y: 358, w: 86, h: 14 },
+          { x: 126, y: 250, w: 134, h: 16 }
+        ],
+        ramps: [], jellies: [], fans: [], orbits: [], warms: [], crates: [],
+        bananas: [
+          { x: 58, y: 304 },
+          { x: 118, y: 210 },
+          { x: 198, y: 174 }
+        ]
+      },
+      {
+        name: '2 · Jelly Bounce',
+        spawn: { x: 48, y: 456 },
+        cup: { x: 182, y: 290, w: 52, h: 36 },
+        platforms: [
+          { x: 124, y: 212, w: 16, h: 266 },
+          { x: 164, y: 326, w: 96, h: 16 }
+        ],
+        ramps: [
+          { x1: 198, y1: 68, x2: 258, y2: 138 }
+        ],
+        jellies: [
+          { x: 84, y: 450, r: 17 }
+        ],
+        fans: [], orbits: [], warms: [], crates: [],
+        bananas: [
+          { x: 84, y: 314 },
+          { x: 132, y: 148 },
+          { x: 208, y: 206 }
+        ]
+      },
+      {
+        name: '3 · Crates & Clatter',
+        spawn: { x: 135, y: 456 },
+        cup: { x: 180, y: 128, w: 52, h: 36 },
+        platforms: [
+          { x: 70, y: 294, w: 130, h: 16 },
+          { x: 162, y: 164, w: 98, h: 16 }
+        ],
+        ramps: [],
+        jellies: [
+          { x: 34, y: 396, r: 14 }
+        ],
+        fans: [], orbits: [], warms: [],
+        crates: [
+          { x: 84, y: 272, s: 20 },
+          { x: 106, y: 272, s: 20 },
+          { x: 128, y: 272, s: 20 },
+          { x: 150, y: 272, s: 20 },
+          { x: 117, y: 250, s: 20 }
+        ],
+        bananas: [
+          { x: 52, y: 240 },
+          { x: 128, y: 198 },
+          { x: 206, y: 92 }
+        ]
+      },
+      {
+        name: '4 · Breeze Tower',
+        spawn: { x: 50, y: 454 },
+        cup: { x: 186, y: 118, w: 52, h: 36 },
+        platforms: [
+          { x: 10, y: 286, w: 72, h: 14 },
+          { x: 170, y: 154, w: 90, h: 16 }
+        ],
+        ramps: [], jellies: [],
+        fans: [
+          { x: 104, y: 128, w: 62, h: 342, fx: 10, fy: -590 }
+        ],
+        orbits: [],
+        warms: [
+          { x: 170, y: 468, w: 88, h: 10 }
+        ],
+        crates: [],
+        bananas: [
+          { x: 135, y: 340 },
+          { x: 135, y: 224 },
+          { x: 204, y: 82 }
+        ]
+      },
+      {
+        name: '5 · Orbit Tea',
+        spawn: { x: 54, y: 454 },
+        cup: { x: 109, y: 86, w: 52, h: 36 },
+        platforms: [
+          { x: 10, y: 248, w: 34, h: 16 },
+          { x: 226, y: 248, w: 34, h: 16 },
+          { x: 88, y: 122, w: 94, h: 14 }
+        ],
+        ramps: [], jellies: [], fans: [],
+        orbits: [
+          { x: 135, y: 256, r: 17, pullR: 112, strength: 455 }
+        ],
+        warms: [], crates: [],
+        bananas: [
+          { x: 74, y: 256 },
+          { x: 196, y: 256 },
+          { x: 135, y: 184 }
+        ]
+      },
+      {
+        name: '6 · Toybox Remix',
+        spawn: { x: 48, y: 454 },
+        cup: { x: 104, y: 96, w: 52, h: 36 },
+        platforms: [
+          { x: 182, y: 382, w: 68, h: 12 },
+          { x: 82, y: 132, w: 96, h: 14 }
+        ],
+        ramps: [
+          { x1: 12, y1: 92, x2: 78, y2: 40 }
+        ],
+        jellies: [
+          { x: 114, y: 450, r: 15 }
+        ],
+        fans: [
+          { x: 178, y: 224, w: 56, h: 246, fx: -14, fy: -580 }
+        ],
+        orbits: [
+          { x: 84, y: 226, r: 14, pullR: 90, strength: 380 }
+        ],
+        warms: [],
+        crates: [
+          { x: 188, y: 360, s: 20 },
+          { x: 212, y: 360, s: 20 }
+        ],
+        bananas: [
+          { x: 114, y: 336 },
+          { x: 206, y: 194 },
+          { x: 130, y: 62 }
+        ]
+      },
+      {
+        name: 'Toybox',
+        toybox: true,
+        spawn: { x: 58, y: 454 },
+        cup: { x: 182, y: 204, w: 52, h: 36 },
+        platforms: [
+          { x: 164, y: 240, w: 96, h: 14 }
+        ],
+        ramps: [
+          { x1: 208, y1: 56, x2: 258, y2: 112 }
+        ],
+        jellies: [
+          { x: 94, y: 450, r: 16 }
+        ],
+        fans: [
+          { x: 174, y: 274, w: 54, h: 196, fx: 0, fy: -520 }
+        ],
+        orbits: [
+          { x: 86, y: 212, r: 14, pullR: 86, strength: 335 }
+        ],
+        warms: [],
+        crates: [
+          { x: 116, y: 456, s: 20 },
+          { x: 138, y: 456, s: 20 },
+          { x: 127, y: 434, s: 20 }
+        ],
+        bananas: [
+          { x: 94, y: 336 },
+          { x: 204, y: 158 },
+          { x: 86, y: 146 }
+        ]
+      }
+    ];
+
+    // ---------- Game State ----------
+    let currentStage = 0;
+    let spriteIdx = 2; // Default to SPRITE 3: Nano Banana Ice!
+    let lowGravity = false;
+    let toyTool = 'flick';
+    let cubes = [];
+    let crates = [];
+    let platforms = [];
+    let ramps = [];
+    let jellies = [];
+    let fans = [];
+    let orbits = [];
+    let warms = [];
+    let bananas = [];
+    let cup = { x: 182, y: 214, w: 52, h: 36, splash: 0 };
+    let particles = [];
+    let floaters = [];
+    let clouds = [
+      { x: 12, y: 26, s: 1.0 },
+      { x: 46, y: 52, s: 0.78 }
+    ];
+    let stageWon = false;
+    let shots = 0;
+    let shake = 0;
+    let animTime = 0;
+    let totalStars = STAGES.map(() => 0);
+
+    let aiming = false;
+    let aimStart = { x: 0, y: 0 };
+    let aimCurr = { x: 0, y: 0 };
+    let aimTarget = null;
+
+    function createCube(x, y, vx = 0, vy = 0, isMain = false, mini = false) {
+      return {
+        x, y, vx, vy,
+        r: mini ? 9 : 11.5,
+        angle: 0, vAngle: 0,
+        sx: 1, sy: 1, melt: 0,
+        face: 'idle', faceTimer: 0,
+        blinkTimer: 1.5 + Math.random() * 2.5,
+        inCup: false, grounded: false,
+        isMain, mini, trail: [], sizzleCd: 0
+      };
+    }
+
+    function loadStage(idx) {
+      currentStage = idx;
+      const st = STAGES[idx];
+      platforms = st.platforms.map(p => ({ ...p }));
+      ramps = st.ramps.map(r => ({ ...r }));
+      jellies = st.jellies.map(j => ({ ...j, wobble: 0 }));
+      fans = st.fans.map(f => ({ ...f }));
+      orbits = st.orbits.map(o => ({ ...o }));
+      warms = st.warms.map(w => ({ ...w }));
+      crates = st.crates.map(c => ({ x: c.x, y: c.y, s: c.s, vx: 0, vy: 0, flash: 0 }));
+      bananas = st.bananas.map((b, i) => ({ x: b.x, y: b.y, got: false, bob: i * 1.4 }));
+      cup = { ...st.cup, splash: 0 };
+      cubes = [createCube(st.spawn.x, st.spawn.y, 0, 0, true, false)];
+      particles = [];
+      floaters = [];
+      stageWon = false;
+      shots = 0;
+      aiming = false;
+      shake = 0;
+      if (!st.toybox) lowGravity = false;
+      toyBar.classList.toggle('hidden', !st.toybox);
+      updateUI();
+      styleToyButtons();
+      requestAnimationFrame(resizeCanvas);
+    }
+
+    function updateUI() {
+      const got = bananas.filter(b => b.got).length;
+      const st = STAGES[currentStage];
+      hudStats.textContent = st.toybox
+        ? `🍌 ${got}/${bananas.length} · ${cubes.length}`
+        : `🍌 ${got}/${bananas.length} · ${shots}`;
+
+      stageButtons.forEach(btn => {
+        const i = Number(btn.dataset.stage);
+        const active = i === currentStage;
+        btn.style.background = active ? P.activeBg : P.btnBg;
+        btn.style.color = active ? P.activeFg : P.btnFg;
+        btn.style.borderColor = active ? '#b8820b' : P.btnBorder;
+        if (!STAGES[i].toybox) {
+          btn.textContent = totalStars[i] === 3 ? `${i+1}★` : `${i+1}`;
+        }
+      });
+
+      spriteButtons.forEach(btn => {
+        const i = Number(btn.dataset.sprite);
+        const active = i === spriteIdx;
+        btn.style.background = active ? P.activeBg : 'transparent';
+        btn.style.color = active ? P.activeFg : P.btnFg;
+      });
+
+      btnMute.textContent = muted ? '♪̸' : '♪';
+      btnMute.style.opacity = muted ? '0.55' : '1';
+    }
+
+    // ---------- Particle Helpers ----------
+    function spawnBurst(x, y, count, color, speed = 85, size = 2.6, grav = 160, life = 0.48) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = speed * (0.35 + Math.random() * 0.85);
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
+          color, size: size * (0.7 + Math.random() * 0.65),
+          life: life * (0.65 + Math.random() * 0.6), maxLife: life, grav
+        });
+      }
+    }
+
+    function spawnSplash(x, y) {
+      const cols = ['#ffffff', '#a9ebff', '#59c7f2', '#ffe047'];
+      for (let i = 0; i < 24; i++) {
+        const a = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+        const sp = 55 + Math.random() * 145;
+        particles.push({
+          x: x + (Math.random() - 0.5) * 24, y,
+          vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          color: cols[i % cols.length], size: 2 + Math.random() * 2.2,
+          life: 0.5 + Math.random() * 0.45, maxLife: 0.95, grav: 270
+        });
+      }
+    }
+
+    function addFloater(x, y, text, color) {
+      floaters.push({ x, y, vy: -34, text, color, life: 0.82, maxLife: 0.82 });
+    }
+
+    // ---------- Pointer Input ----------
+    function toVirtual(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * VW,
+        y: ((e.clientY - rect.top) / rect.height) * VH
+      };
+    }
+
+    function findMainCube() {
+      return cubes.find(c => c.isMain) || cubes[0];
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      const pt = toVirtual(e);
+
+      if (stageWon && !STAGES[currentStage].toybox) {
+        if (currentStage < STAGES.length - 1) loadStage(currentStage + 1);
+        else loadStage(0);
+        return;
+      }
+
+      if (STAGES[currentStage].toybox && toyTool !== 'flick') {
+        if (toyTool === 'cube' && cubes.length < 14) {
+          cubes.push(createCube(pt.x, pt.y, (Math.random()-0.5)*70, -40, false, true));
+          spawnBurst(pt.x, pt.y, 8, '#a9ebff', 60, 2.5, 120, 0.35);
+          sfx.pop();
+        } else if (toyTool === 'jelly' && jellies.length < 8) {
+          jellies.push({
+            x: Math.min(WALL_R - 18, Math.max(WALL_L + 18, pt.x)),
+            y: Math.min(FLOOR_Y - 16, Math.max(WALL_T + 30, pt.y)),
+            r: 14, wobble: 0.9
+          });
+          spawnBurst(pt.x, pt.y, 7, '#ff8fb8', 55, 2.5, 100, 0.35);
+          sfx.jelly();
+        } else if (toyTool === 'crate' && crates.length < 12) {
+          crates.push({ x: pt.x - 10, y: pt.y - 10, s: 20, vx: 0, vy: 0, flash: 0.15 });
+          sfx.crate(180);
+        }
+        updateUI();
+        return;
+      }
+
+      let target = findMainCube();
+      if (!target) return;
+      if (STAGES[currentStage].toybox && cubes.length > 1) {
+        let bestD = Infinity;
+        for (const c of cubes) {
+          const d = Math.hypot(c.x - pt.x, c.y - pt.y);
+          if (d < bestD && d < 36) { bestD = d; target = c; }
+        }
+      }
+
+      aiming = true;
+      aimTarget = target;
+      aimStart = { x: pt.x, y: pt.y };
+      aimCurr = { x: pt.x, y: pt.y };
+      target.face = 'aim';
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!aiming) return;
+      e.preventDefault();
+      aimCurr = toVirtual(e);
+    });
+
+    function releaseAim() {
+      if (!aiming || !aimTarget) { aiming = false; return; }
+      const dx = aimStart.x - aimCurr.x;
+      const dy = aimStart.y - aimCurr.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 6) {
+        const clamped = Math.min(dist, MAX_PULL);
+        const nx = dx / dist, ny = dy / dist;
+        const speed = clamped * LAUNCH_MULT;
+        aimTarget.vx = nx * speed;
+        aimTarget.vy = ny * speed;
+        aimTarget.inCup = false;
+        if (STAGES[currentStage].toybox && aimTarget.isMain) stageWon = false;
+        aimTarget.vAngle = (nx >= 0 ? 1 : -1) * clamped * 0.08;
+        const power = clamped / MAX_PULL;
+        aimTarget.sx = 1 + power * 0.28;
+        aimTarget.sy = 1 - power * 0.22;
+        aimTarget.face = 'fly';
+        aimTarget.faceTimer = 0.55;
+        shots++;
+        sfx.launch(power);
+        const spCol = spriteIdx === 2 ? '#ffe97a' : (spriteIdx === 1 ? '#ffc2dc' : '#b8f0ff');
+        spawnBurst(aimTarget.x, aimTarget.y, 10, spCol, 90, 2.5, 120, 0.38);
+        updateUI();
+      } else {
+        aimTarget.face = 'idle';
+      }
+      aiming = false;
+      aimTarget = null;
+    }
+
+    canvas.addEventListener('pointerup', releaseAim);
+    canvas.addEventListener('pointercancel', releaseAim);
+
+    // ---------- Controls Wiring ----------
+    stageButtons.forEach(btn => btn.addEventListener('click', () => {
+      ensureAudio(); loadStage(Number(btn.dataset.stage)); sfx.pop();
+    }));
+
+    spriteButtons.forEach(btn => btn.addEventListener('click', () => {
+      ensureAudio();
+      spriteIdx = Number(btn.dataset.sprite);
+      const c = findMainCube();
+      if (c) {
+        c.sx = 1.25; c.sy = 0.78; c.face = 'happy'; c.faceTimer = 0.45;
+        spawnBurst(c.x, c.y, 12, SPRITES[spriteIdx].badge, 85, 2.6, 140, 0.44);
+      }
+      sfx.pop(); updateUI();
+    }));
+
+    toolButtons.forEach(btn => btn.addEventListener('click', () => {
+      ensureAudio(); toyTool = btn.dataset.tool; styleToyButtons(); sfx.pop();
+    }));
+
+    btnLowG.addEventListener('click', () => {
+      ensureAudio(); lowGravity = !lowGravity; styleToyButtons(); sfx.pop();
+    });
+
+    btnClearToys.addEventListener('click', () => {
+      ensureAudio(); loadStage(6); sfx.pop();
+    });
+
+    btnReset.addEventListener('click', () => {
+      ensureAudio(); loadStage(currentStage); sfx.pop();
+    });
+
+    btnMute.addEventListener('click', () => {
+      muted = !muted; updateUI();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'r') loadStage(currentStage);
+      else if (k === 'm') { muted = !muted; updateUI(); }
+      else if (k === '1' || k === '2' || k === '3') {
+        spriteIdx = Number(k) - 1;
+        const c = findMainCube();
+        if (c) { c.sx = 1.22; c.sy = 0.8; spawnBurst(c.x, c.y, 9, SPRITES[spriteIdx].badge, 75, 2.5, 120, 0.36); }
+        updateUI();
+      } else if (k === 'arrowright' && currentStage < STAGES.length - 1) loadStage(currentStage + 1);
+      else if (k === 'arrowleft' && currentStage > 0) loadStage(currentStage - 1);
+      else if (k === ' ' && STAGES[currentStage].toybox && cubes.length < 14) {
+        e.preventDefault();
+        cubes.push(createCube(50 + Math.random()*170, 56, (Math.random()-0.5)*90, 0, false, true));
+        sfx.pop(); updateUI();
+      }
+    });
+
+    // ---------- Physics ----------
+    function applyFields(obj, dt, isCube) {
+      const G = lowGravity ? BASE_G * 0.42 : BASE_G;
+      obj.vy += G * dt;
+
+      for (const f of fans) {
+        if (obj.x > f.x && obj.x < f.x + f.w && obj.y > f.y && obj.y < f.y + f.h) {
+          obj.vx += f.fx * dt; obj.vy += f.fy * dt;
+          if (isCube && obj.melt > 0) obj.melt = Math.max(0, obj.melt - dt * 0.25);
+        }
+      }
+
+      for (const o of orbits) {
+        const dx = o.x - obj.x, dy = o.y - obj.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < o.pullR * o.pullR && d2 > 225) {
+          const d = Math.sqrt(d2);
+          const t = 1 - d / o.pullR;
+          const acc = o.strength * (0.45 + 1.15 * t);
+          obj.vx += (dx / d) * acc * dt;
+          obj.vy += (dy / d) * acc * dt;
+        }
+      }
+    }
+
+    function resolveCircleAABB(c, r, rx, ry, rw, rh, bounce, friction) {
+      const cx = Math.max(rx, Math.min(c.x, rx + rw));
+      const cy = Math.max(ry, Math.min(c.y, ry + rh));
+      const dx = c.x - cx, dy = c.y - cy;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= r * r) return 0;
+
+      const d = Math.sqrt(d2);
+      let nx = 0, ny = -1, pen = 0;
+      if (d > 0.0001) {
+        nx = dx / d; ny = dy / d; pen = r - d;
+      } else {
+        const dl = c.x - rx, dr = rx + rw - c.x, dt = c.y - ry, db = ry + rh - c.y;
+        const m = Math.min(dl, dr, dt, db);
+        if (m === dt) { nx = 0; ny = -1; pen = dt + r; }
+        else if (m === db) { nx = 0; ny = 1; pen = db + r; }
+        else if (m === dl) { nx = -1; ny = 0; pen = dl + r; }
+        else { nx = 1; ny = 0; pen = dr + r; }
+      }
+
+      c.x += nx * pen; c.y += ny * pen;
+      const vn = c.vx * nx + c.vy * ny;
+      if (vn < 0) {
+        const impact = -vn;
+        c.vx -= (1 + bounce) * vn * nx; c.vy -= (1 + bounce) * vn * ny;
+        const tx = -ny, ty = nx;
+        const vt = c.vx * tx + c.vy * ty;
+        c.vx -= vt * friction * tx; c.vy -= vt * friction * ty;
+        if (ny < -0.5) c.grounded = true;
+        return impact;
+      }
+      return 0;
+    }
+
+    function resolveCircleSegment(c, r, x1, y1, x2, y2, bounce) {
+      const sx = x2 - x1, sy = y2 - y1, len2 = sx*sx + sy*sy;
+      if (len2 < 1) return 0;
+      const t = Math.max(0, Math.min(1, ((c.x - x1)*sx + (c.y - y1)*sy) / len2));
+      const px = x1 + t*sx, py = y1 + t*sy;
+      const dx = c.x - px, dy = c.y - py, d2 = dx*dx + dy*dy, effR = r + 3.5;
+      if (d2 >= effR * effR) return 0;
+      const d = Math.sqrt(d2) || 0.001, nx = dx / d, ny = dy / d;
+      c.x += nx * (effR - d); c.y += ny * (effR - d);
+      const vn = c.vx * nx + c.vy * ny;
+      if (vn < 0) { c.vx -= (1 + bounce) * vn * nx; c.vy -= (1 + bounce) * vn * ny; return -vn; }
+      return 0;
+    }
+
+    function stepPhysics(dt) {
+      animTime += dt;
+      if (shake > 0) shake = Math.max(0, shake - dt * 16);
+
+      for (const cl of clouds) {
+        cl.x += dt * 3.5;
+        if (cl.x > 84) cl.x = -26;
+      }
+      for (const j of jellies) j.wobble *= Math.pow(0.05, dt);
+      cup.splash *= Math.pow(0.04, dt);
+
+      const subDt = dt / SUBSTEPS;
+      const timeScale = aiming ? 0.16 : 1;
+
+      for (let s = 0; s < SUBSTEPS; s++) {
+        const h = subDt * timeScale;
+
+        for (const c of cubes) {
+          if (c.faceTimer > 0) c.faceTimer -= subDt;
+          if (c.sizzleCd > 0) c.sizzleCd -= subDt;
+          c.blinkTimer -= subDt;
+          if (c.blinkTimer < -0.14) c.blinkTimer = 2.0 + Math.random() * 2.8;
+
+          c.sx += (1 - c.sx) * Math.min(1, subDt * 14);
+          c.sy += (1 - c.sy) * Math.min(1, subDt * 14);
+
+          const effR = c.r * (1 - c.melt * 0.28);
+          c.grounded = false;
+
+          applyFields(c, h, true);
+          c.x += c.vx * h; c.y += c.vy * h;
+          c.angle += c.vAngle * h;
+
+          const inX = c.x > cup.x + 8 && c.x < cup.x + cup.w - 8;
+          const inY = c.y > cup.y + 8 && c.y < cup.y + cup.h - 2;
+          if (inX && inY) {
+            if (!c.inCup) {
+              c.inCup = true;
+              cup.splash = 1;
+              spawnSplash(c.x, cup.y + 10);
+              c.face = 'happy'; c.faceTimer = 2;
+              if (!stageWon && c.isMain) {
+                stageWon = true;
+                const got = bananas.filter(b => b.got).length;
+                totalStars[currentStage] = Math.max(totalStars[currentStage], got);
+                sfx.win(); shake = 3.0;
+                addFloater(cup.x + cup.w / 2, cup.y - 10, STAGES[currentStage].toybox ? 'Splash!' : 'Chilled!', '#ffe047');
+                updateUI();
+              } else {
+                sfx.iceClink(170);
+              }
+            }
+            c.vx *= Math.pow(0.08, h); c.vy *= Math.pow(0.08, h);
+            c.vy += -120 * h;
+            c.vAngle *= Math.pow(0.1, h); c.angle *= Math.pow(0.2, h);
+          }
+
+          let maxImpact = 0;
+          if (c.x - effR < WALL_L) { c.x = WALL_L + effR; if (c.vx < 0) { maxImpact = Math.max(maxImpact, -c.vx); c.vx = -c.vx * 0.72; } }
+          if (c.x + effR > WALL_R) { c.x = WALL_R - effR; if (c.vx > 0) { maxImpact = Math.max(maxImpact, c.vx); c.vx = -c.vx * 0.72; } }
+          if (c.y - effR < WALL_T) { c.y = WALL_T + effR; if (c.vy < 0) { maxImpact = Math.max(maxImpact, -c.vy); c.vy = -c.vy * 0.68; } }
+          if (c.y + effR > FLOOR_Y) {
+            c.y = FLOOR_Y - effR;
+            if (c.vy > 0) { maxImpact = Math.max(maxImpact, c.vy); c.vy = Math.abs(c.vy) < 28 ? 0 : -c.vy * 0.56; }
+            c.vx *= Math.pow(0.55, h); c.grounded = true;
+          }
+
+          for (const p of platforms) maxImpact = Math.max(maxImpact, resolveCircleAABB(c, effR, p.x, p.y, p.w, p.h, 0.58, 0.045));
+          maxImpact = Math.max(maxImpact, resolveCircleAABB(c, effR, cup.x, cup.y, 6, cup.h, 0.52, 0.06));
+          maxImpact = Math.max(maxImpact, resolveCircleAABB(c, effR, cup.x + cup.w - 6, cup.y, 6, cup.h, 0.52, 0.06));
+          maxImpact = Math.max(maxImpact, resolveCircleAABB(c, effR, cup.x, cup.y + cup.h - 6, cup.w, 6, 0.4, 0.1));
+          for (const r of ramps) maxImpact = Math.max(maxImpact, resolveCircleSegment(c, effR, r.x1, r.y1, r.x2, r.y2, 0.78));
+
+          for (const j of jellies) {
+            const dx = c.x - j.x, dy = c.y - j.y, minD = effR + j.r, d2 = dx*dx + dy*dy;
+            if (d2 < minD * minD) {
+              const d = Math.sqrt(d2) || 0.001, nx = dx / d, ny = dy / d;
+              c.x = j.x + nx * minD; c.y = j.y + ny * minD;
+              const sp = Math.max(335, Math.hypot(c.vx, c.vy) * 1.14);
+              c.vx = nx * sp * 0.86; c.vy = ny * sp * 1.08 - 45;
+              j.wobble = 1; c.sx = 0.76; c.sy = 1.3; c.face = 'happy'; c.faceTimer = 0.45;
+              c.vAngle += nx * 8; shake = Math.max(shake, 2.0);
+              spawnBurst(j.x + nx * j.r, j.y + ny * j.r, 9, '#ffb3cd', 90, 2.4, 130, 0.36);
+              sfx.jelly();
+            }
+          }
+
+          for (const o of orbits) {
+            const dx = c.x - o.x, dy = c.y - o.y, minD = effR + o.r, d2 = dx*dx + dy*dy;
+            if (d2 < minD * minD) {
+              const d = Math.sqrt(d2) || 0.001, nx = dx / d, ny = dy / d;
+              c.x = o.x + nx * minD; c.y = o.y + ny * minD;
+              const vn = c.vx * nx + c.vy * ny;
+              if (vn < 0) { c.vx -= 1.85 * vn * nx; c.vy -= 1.85 * vn * ny; maxImpact = Math.max(maxImpact, -vn); }
+            }
+          }
+
+          for (const w of warms) {
+            if (c.x > w.x && c.x < w.x + w.w && c.y + effR > w.y - 3 && c.y - effR < w.y + w.h) {
+              c.melt = Math.min(0.36, c.melt + h * 0.32); c.face = 'warm'; c.faceTimer = 0.25;
+              if (c.sizzleCd <= 0) {
+                c.sizzleCd = 0.14;
+                particles.push({
+                  x: c.x + (Math.random()-0.5)*10, y: c.y + effR - 2,
+                  vx: (Math.random()-0.5)*18, vy: -36 - Math.random()*20,
+                  color: 'rgba(255,255,255,0.8)', size: 2.8 + Math.random()*2, life: 0.55, maxLife: 0.55, grav: -24
+                });
+                sfx.sizzle();
+              }
+            }
+          }
+
+          if (maxImpact > 55) {
+            sfx.iceClink(maxImpact);
+            const f = Math.min(1, maxImpact / 300);
+            c.sx = 1 + f * 0.26; c.sy = 1 - f * 0.24;
+            c.vAngle = Math.max(-9, Math.min(9, c.vx * 0.032));
+            if (maxImpact > 140) {
+              shake = Math.max(shake, f * 2.0); c.face = 'bonk'; c.faceTimer = 0.35;
+              spawnBurst(c.x, c.y + effR * 0.4, 6, '#e0f8ff', 65, 2.2, 160, 0.3);
+            }
+          }
+
+          if (c.grounded && Math.abs(c.vx) < 22 && Math.abs(c.vy) < 22) {
+            c.angle += (0 - c.angle) * Math.min(1, subDt * 12); c.vAngle *= 0.8;
+          }
+
+          for (const b of bananas) {
+            if (!b.got && Math.hypot(c.x - b.x, c.y - b.y) < effR + 12) {
+              b.got = true;
+              const gotCount = bananas.filter(x => x.got).length;
+              spawnBurst(b.x, b.y, 13, '#ffe047', 95, 2.8, 110, 0.5);
+              spawnBurst(b.x, b.y, 6, '#ffffff', 65, 1.8, 60, 0.4);
+              addFloater(b.x, b.y - 6, '+1', '#ffe047');
+              sfx.banana(gotCount - 1); c.face = 'happy'; c.faceTimer = 0.55;
+              if (stageWon) totalStars[currentStage] = Math.max(totalStars[currentStage], gotCount);
+              updateUI();
+            }
+          }
+        }
+
+        // Cube vs Cube
+        for (let i = 0; i < cubes.length; i++) {
+          for (let j = i + 1; j < cubes.length; j++) {
+            const a = cubes[i], b = cubes[j];
+            const dx = b.x - a.x, dy = b.y - a.y, minD = a.r + b.r, d2 = dx*dx + dy*dy;
+            if (d2 < minD * minD && d2 > 0.0001) {
+              const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, pen = (minD - d) * 0.5;
+              a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
+              const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+              if (vn < 0) {
+                const imp = -vn * 0.85;
+                a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny;
+                if (-vn > 70) sfx.iceClink(-vn);
+              }
+            }
+          }
+        }
+
+        // Dynamic crates
+        for (const cr of crates) {
+          if (cr.flash > 0) cr.flash -= subDt;
+          const tmp = { x: cr.x + cr.s * 0.5, y: cr.y + cr.s * 0.5, vx: cr.vx, vy: cr.vy };
+          applyFields(tmp, h, false);
+          cr.vx = tmp.vx; cr.vy = tmp.vy;
+          cr.x += cr.vx * h; cr.y += cr.vy * h;
+
+          if (cr.x < WALL_L) { cr.x = WALL_L; cr.vx = -cr.vx * 0.4; }
+          if (cr.x + cr.s > WALL_R) { cr.x = WALL_R - cr.s; cr.vx = -cr.vx * 0.4; }
+          if (cr.y + cr.s > FLOOR_Y) {
+            cr.y = FLOOR_Y - cr.s;
+            if (cr.vy > 80) sfx.crate(cr.vy);
+            cr.vy = Math.abs(cr.vy) < 18 ? 0 : -cr.vy * 0.25;
+            cr.vx *= Math.pow(0.08, h);
+          }
+
+          for (const p of platforms) {
+            if (cr.x + cr.s > p.x && cr.x < p.x + p.w && cr.y + cr.s > p.y && cr.y < p.y + p.h) {
+              const ox = Math.min(cr.x + cr.s - p.x, p.x + p.w - cr.x);
+              const oy = Math.min(cr.y + cr.s - p.y, p.y + p.h - cr.y);
+              if (oy <= ox) {
+                if (cr.y + cr.s * 0.5 < p.y + p.h * 0.5) {
+                  cr.y = p.y - cr.s; if (cr.vy > 0) cr.vy = -cr.vy * 0.2; cr.vx *= Math.pow(0.08, h);
+                } else { cr.y = p.y + p.h; if (cr.vy < 0) cr.vy = 0; }
+              } else {
+                if (cr.x + cr.s * 0.5 < p.x + p.w * 0.5) cr.x = p.x - cr.s; else cr.x = p.x + p.w;
+                cr.vx = -cr.vx * 0.35;
+              }
+            }
+          }
+
+          for (const c of cubes) {
+            const effR = c.r * (1 - c.melt * 0.28);
+            const nearX = Math.max(cr.x, Math.min(c.x, cr.x + cr.s));
+            const nearY = Math.max(cr.y, Math.min(c.y, cr.y + cr.s));
+            const dx = c.x - nearX, dy = c.y - nearY, d2 = dx*dx + dy*dy;
+            if (d2 < effR * effR) {
+              const d = Math.sqrt(d2) || 0.001, nx = dx / d, ny = dy / d, pen = effR - d;
+              c.x += nx * pen * 0.6; c.y += ny * pen * 0.6;
+              cr.x -= nx * pen * 0.4; cr.y -= ny * pen * 0.4;
+              const vn = (c.vx - cr.vx) * nx + (c.vy - cr.vy) * ny;
+              if (vn < 0) {
+                const j = -1.55 * vn * 0.55;
+                c.vx += nx * j * 0.85; c.vy += ny * j * 0.85;
+                cr.vx -= nx * j * 1.15; cr.vy -= ny * j * 1.15;
+                cr.flash = 0.14;
+                if (-vn > 50) { sfx.crate(-vn); spawnBurst(nearX, nearY, 5, '#ebbd80', 55, 2.2, 160, 0.3); }
+              }
+            }
+          }
+        }
+
+        for (let i = 0; i < crates.length; i++) {
+          for (let j = i + 1; j < crates.length; j++) {
+            const a = crates[i], b = crates[j];
+            if (a.x + a.s > b.x && a.x < b.x + b.s && a.y + a.s > b.y && a.y < b.y + b.s) {
+              const ox = Math.min(a.x + a.s - b.x, b.x + b.s - a.x);
+              const oy = Math.min(a.y + a.s - b.y, b.y + b.s - a.y);
+              if (oy <= ox) {
+                const sign = a.y < b.y ? -1 : 1;
+                a.y += sign * oy * 0.5; b.y -= sign * oy * 0.5;
+                const avg = (a.vy + b.vy) * 0.5;
+                a.vy = avg; b.vy = avg; a.vx *= Math.pow(0.25, h); b.vx *= Math.pow(0.25, h);
+              } else {
+                const sign = a.x < b.x ? -1 : 1;
+                a.x += sign * ox * 0.5; b.x -= sign * ox * 0.5;
+                const avg = (a.vx + b.vx) * 0.5;
+                a.vx = avg * 0.9; b.vx = avg * 0.9;
+              }
+            }
+          }
+        }
+      }
+
+      for (const c of cubes) {
+        if (Math.hypot(c.vx, c.vy) > 95) {
+          c.trail.push({ x: c.x, y: c.y, life: 0.24 });
+          if (c.trail.length > 12) c.trail.shift();
+        }
+        for (let i = c.trail.length - 1; i >= 0; i--) {
+          c.trail[i].life -= dt;
+          if (c.trail[i].life <= 0) c.trail.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.life -= dt;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      }
+
+      for (let i = floaters.length - 1; i >= 0; i--) {
+        const f = floaters[i]; f.life -= dt;
+        if (f.life <= 0) { floaters.splice(i, 1); continue; }
+        f.y += f.vy * dt;
+      }
+    }
+
+    // ---------- Smooth High-DPI Illustrated Rendering ----------
+    function drawCloud(x, y, s) {
+      ctx.fillStyle = P.winCloud;
+      ctx.beginPath();
+      ctx.arc(x, y, 7 * s, 0, Math.PI * 2);
+      ctx.arc(x + 8 * s, y - 3 * s, 9 * s, 0, Math.PI * 2);
+      ctx.arc(x + 17 * s, y, 7 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawBackground() {
+      // Soft vertical gradient cozy wall
+      const wg = ctx.createLinearGradient(0, 0, 0, 300);
+      wg.addColorStop(0, P.wallTop);
+      wg.addColorStop(1, P.wallBot);
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, 0, VW, VH);
+
+      // Gentle vertical wallpaper bands
+      ctx.fillStyle = P.stripe;
+      for (let x = 10; x < VW - 10; x += 26) ctx.fillRect(x, 0, 12, 290);
+
+      // Smooth rounded subway ceramic backsplash tiles
+      const ty0 = 290;
+      for (let row = 0; row * 18 + ty0 < FLOOR_Y; row++) {
+        const y = ty0 + row * 18;
+        const off = (row % 2) * 14;
+        for (let x = WALL_L - off; x < WALL_R; x += 28) {
+          ctx.fillStyle = ((Math.floor(x / 28) + row) % 2 === 0) ? P.tileA : P.tileB;
+          rr(x + 1, y + 1, 26, 16, 3);
+          ctx.fill();
+          ctx.strokeStyle = P.tileLine;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+          // Tiny porcelain top sheen
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.fillRect(x + 3, y + 2.5, 22, 1.8);
+        }
+      }
+
+      // Soft warm fairy lights draping gracefully along upper wall
+      ctx.strokeStyle = P.outline;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(WALL_L, 20);
+      ctx.quadraticCurveTo(VW / 2, 50, WALL_R, 20);
+      ctx.stroke();
+      for (let i = 1; i <= 7; i++) {
+        const t = i / 8;
+        const bx = WALL_L + t * (WALL_R - WALL_L);
+        const by = (1-t)*(1-t)*20 + 2*(1-t)*t*50 + t*t*20;
+        const pulse = 0.75 + Math.sin(animTime * 2.4 + i * 1.1) * 0.25;
+        const glow = ctx.createRadialGradient(bx, by + 2.5, 0.5, bx, by + 2.5, 11);
+        glow.addColorStop(0, `rgba(255, 224, 110, ${0.52 * pulse})`);
+        glow.addColorStop(1, 'rgba(255, 224, 110, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(bx, by + 2.5, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = P.fairy;
+        ctx.beginPath(); ctx.arc(bx, by + 2.5, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Smooth Arched Cozy Cafe Window
+      const wx = 26, wy = 58, ww = 66, wh = 100;
+      const archR = ww / 2;
+      ctx.save();
+      ctx.fillStyle = P.shadow;
+      ctx.beginPath();
+      ctx.arc(wx + archR + 2, wy + archR + 2, archR + 3, Math.PI, 0);
+      ctx.lineTo(wx + ww + 5, wy + wh + 4);
+      ctx.lineTo(wx - 1, wy + wh + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Frame
+      ctx.fillStyle = P.winFrame;
+      ctx.beginPath();
+      ctx.arc(wx + archR, wy + archR, archR + 2, Math.PI, 0);
+      ctx.lineTo(wx + ww + 2, wy + wh);
+      ctx.lineTo(wx - 2, wy + wh);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glass clip
+      ctx.beginPath();
+      ctx.arc(wx + archR, wy + archR, archR - 3, Math.PI, 0);
+      ctx.lineTo(wx + ww - 3, wy + wh - 3);
+      ctx.lineTo(wx + 3, wy + wh - 3);
+      ctx.closePath();
+      ctx.clip();
+
+      const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+      sky.addColorStop(0, P.winSkyTop);
+      sky.addColorStop(1, P.winSkyBot);
+      ctx.fillStyle = sky;
+      ctx.fillRect(wx, wy, ww, wh);
+
+      if (P.light) {
+        const sg = ctx.createRadialGradient(wx + 48, wy + 24, 2, wx + 48, wy + 24, 20);
+        sg.addColorStop(0, '#fff9d6');
+        sg.addColorStop(0.5, P.winSun);
+        sg.addColorStop(1, 'rgba(255, 239, 193, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(wx + 48, wy + 24, 20, 0, Math.PI * 2); ctx.fill();
+        for (const cl of clouds) drawCloud(wx + cl.x, wy + cl.y, cl.s);
+      } else {
+        // Soft glowing crescent moon + stars
+        ctx.fillStyle = P.winSun;
+        ctx.beginPath(); ctx.arc(wx + 46, wy + 26, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = P.winSkyTop;
+        ctx.beginPath(); ctx.arc(wx + 42, wy + 23, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        [[18,32],[28,48],[48,58],[20,70],[38,76]].forEach(([sx,sy], i) => {
+          ctx.globalAlpha = 0.45 + 0.5 * (Math.sin(animTime * 2.5 + i * 1.4) * 0.5 + 0.5);
+          ctx.beginPath(); ctx.arc(wx + sx, wy + sy, i % 2 === 0 ? 1.5 : 1.0, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      // Diagonal glass sheen
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath();
+      ctx.moveTo(wx + 8, wy); ctx.lineTo(wx + 24, wy);
+      ctx.lineTo(wx + 6, wy + wh); ctx.lineTo(wx - 4, wy + wh);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // Window mullions
+      ctx.fillStyle = P.winFrame;
+      ctx.fillRect(wx + archR - 1.8, wy + 3, 3.6, wh - 5);
+      ctx.fillRect(wx + 3, wy + 54, ww - 6, 3.6);
+      // Rounded window sill
+      rr(wx - 5, wy + wh - 1, ww + 10, 7, 3.5);
+      ctx.fill();
+      ctx.fillStyle = P.outline;
+      ctx.fillRect(wx - 4, wy + wh + 5.5, ww + 8, 1);
+
+      // Cute smooth terracotta pot & leafy botanical plant on sill
+      const px = wx + 15, py = wy + wh - 1;
+      ctx.fillStyle = P.plant;
+      [[-4,-8,-0.55],[4,-8,0.55],[0,-11,0]].forEach(([lx, ly, rot]) => {
+        ctx.save(); ctx.translate(px + lx, py + ly); ctx.rotate(rot);
+        ctx.beginPath(); ctx.ellipse(0, 0, 3.6, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = P.plantHi;
+        ctx.beginPath(); ctx.ellipse(-0.8, -1.5, 1.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = P.plant;
+        ctx.restore();
+      });
+      ctx.fillStyle = P.pot;
+      ctx.beginPath();
+      ctx.moveTo(px - 6, py - 5); ctx.lineTo(px + 6, py - 5);
+      ctx.lineTo(px + 4.5, py + 3); ctx.lineTo(px - 4.5, py + 3);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = P.potDark;
+      rr(px - 7, py - 7, 14, 3, 1.5); ctx.fill();
+
+      // Smooth Dome Pendant Lamp + Soft Light Cone
+      const lx = 192;
+      const cone = ctx.createLinearGradient(0, 42, 0, 195);
+      cone.addColorStop(0, P.lampGlow);
+      cone.addColorStop(1, 'rgba(255, 224, 130, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(lx - 13, 42); ctx.lineTo(lx + 13, 42);
+      ctx.lineTo(lx + 68, 195); ctx.lineTo(lx - 68, 195);
+      ctx.closePath(); ctx.fill();
+
+      ctx.strokeStyle = P.outline; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(lx, WALL_T); ctx.lineTo(lx, 31); ctx.stroke();
+
+      const shade = ctx.createLinearGradient(lx - 14, 30, lx + 14, 42);
+      shade.addColorStop(0, P.lampShade);
+      shade.addColorStop(1, P.lampShadeDark);
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.arc(lx, 42, 14, Math.PI, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff8c9';
+      ctx.beginPath(); ctx.ellipse(lx, 42, 7, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Smooth Outer Frame Walls & Ceiling
+      ctx.fillStyle = P.trim;
+      ctx.fillRect(0, 0, WALL_L, VH);
+      ctx.fillRect(WALL_R, 0, VW - WALL_R, VH);
+      ctx.fillRect(0, 0, VW, WALL_T);
+      ctx.fillStyle = P.trimHi;
+      ctx.fillRect(WALL_L - 1.5, WALL_T, 1.5, FLOOR_Y - WALL_T);
+      ctx.fillRect(WALL_R, WALL_T, 1.5, FLOOR_Y - WALL_T);
+
+      // Smooth Rich Wooden Countertop
+      const cg = ctx.createLinearGradient(0, FLOOR_Y, 0, VH);
+      cg.addColorStop(0, P.woodTop);
+      cg.addColorStop(0.28, P.woodMid);
+      cg.addColorStop(1, P.woodDark);
+      ctx.fillStyle = cg;
+      ctx.fillRect(0, FLOOR_Y, VW, VH - FLOOR_Y);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(0, FLOOR_Y, VW, 2);
+      ctx.fillStyle = P.outline;
+      ctx.fillRect(0, FLOOR_Y - 1, VW, 1);
+      // Subtle wood grain highlights
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(22, FLOOR_Y + 9, 88, 1.5);
+      ctx.fillRect(148, FLOOR_Y + 13, 92, 1.5);
+    }
+
+    function drawPlatformsAndToys() {
+      // Frost Fans (smooth misty air column + drifting wind ribbons)
+      for (const f of fans) {
+        const fg = ctx.createLinearGradient(0, f.y + f.h, 0, f.y);
+        fg.addColorStop(0, P.fanWind);
+        fg.addColorStop(1, 'rgba(120, 215, 255, 0)');
+        ctx.fillStyle = fg;
+        rr(f.x, f.y, f.w, f.h, 8); ctx.fill();
+
+        ctx.strokeStyle = P.light ? 'rgba(65, 175, 230, 0.45)' : 'rgba(155, 232, 255, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 4; i++) {
+          const sx = f.x + 10 + (i * (f.w - 20)) / 3;
+          const off = (animTime * 95 + i * 48) % (f.h - 22);
+          const sy = f.y + f.h - 12 - off;
+          const sway = Math.sin(animTime * 5 + i * 1.7) * 3;
+          ctx.beginPath();
+          ctx.moveTo(sx + sway, sy);
+          ctx.quadraticCurveTo(sx - sway, sy - 10, sx + sway, sy - 20);
+          ctx.stroke();
+        }
+
+        // Sleek brushed vent base
+        const vy = f.y + f.h - 7;
+        ctx.fillStyle = P.shadow; rr(f.x + 1, vy + 2, f.w, 8, 4); ctx.fill();
+        ctx.fillStyle = P.fanMetal; rr(f.x, vy, f.w, 8, 4); ctx.fill();
+        ctx.fillStyle = P.fanLight;
+        for (let bx = f.x + 8; bx < f.x + f.w - 8; bx += 10) {
+          rr(bx, vy + 2.5, 5, 3, 1.5); ctx.fill();
+        }
+      }
+
+      // Warm glowing coasters
+      for (const w of warms) {
+        const pulse = 0.6 + 0.4 * Math.sin(animTime * 5);
+        const hg = ctx.createLinearGradient(0, w.y - 16, 0, w.y + w.h);
+        hg.addColorStop(0, 'rgba(255, 140, 70, 0)');
+        hg.addColorStop(1, `rgba(255, 120, 60, ${0.32 * pulse})`);
+        ctx.fillStyle = hg;
+        ctx.fillRect(w.x, w.y - 16, w.w, 20);
+
+        ctx.fillStyle = P.warmBase;
+        rr(w.x, w.y, w.w, w.h, 4); ctx.fill();
+        ctx.fillStyle = P.warmGlow;
+        ctx.globalAlpha = 0.7 + 0.3 * pulse;
+        for (let x = w.x + 8; x < w.x + w.w - 10; x += 14) {
+          rr(x, w.y + 3, 8, 3.5, 1.8); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Smooth rounded wood shelves
+      for (const p of platforms) {
+        ctx.fillStyle = P.shadow;
+        rr(p.x + 2, p.y + 4, p.w, p.h, 5); ctx.fill();
+        const sg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+        sg.addColorStop(0, P.shelfTop);
+        sg.addColorStop(1, P.shelfBot);
+        ctx.fillStyle = sg;
+        rr(p.x, p.y, p.w, p.h, 5); ctx.fill();
+        ctx.strokeStyle = P.outline; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        rr(p.x + 3, p.y + 1.5, p.w - 6, 2.5, 1.2); ctx.fill();
+      }
+
+      // Smooth angled deflector ramps
+      for (const r of ramps) {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = P.shadow; ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.moveTo(r.x1 + 1, r.y1 + 3); ctx.lineTo(r.x2 + 1, r.y2 + 3); ctx.stroke();
+        ctx.strokeStyle = P.outline; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(r.x1, r.y1); ctx.lineTo(r.x2, r.y2); ctx.stroke();
+        ctx.strokeStyle = P.shelfTop; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(r.x1, r.y1); ctx.lineTo(r.x2, r.y2); ctx.stroke();
+      }
+
+      // Iridescent Gravity Orbit Bubbles
+      for (const o of orbits) {
+        const og = ctx.createRadialGradient(o.x, o.y, o.r * 0.6, o.x, o.y, o.pullR * 0.72);
+        og.addColorStop(0, 'rgba(155, 120, 255, 0.22)');
+        og.addColorStop(1, 'rgba(155, 120, 255, 0)');
+        ctx.fillStyle = og;
+        ctx.beginPath(); ctx.arc(o.x, o.y, o.pullR * 0.72, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = P.orbitRing; ctx.lineWidth = 1.6; ctx.setLineDash([4, 6]);
+        ctx.beginPath(); ctx.arc(o.x, o.y, o.pullR * 0.62, animTime * 0.7, animTime * 0.7 + Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const cg = ctx.createRadialGradient(o.x - o.r*0.35, o.y - o.r*0.35, 2, o.x, o.y, o.r);
+        cg.addColorStop(0, '#f0ebff');
+        cg.addColorStop(0.55, P.orbitCore);
+        cg.addColorStop(1, '#5838b5');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = P.orbitRim; ctx.lineWidth = 1.2; ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.beginPath(); ctx.ellipse(o.x - o.r*0.32, o.y - o.r*0.35, o.r*0.28, o.r*0.16, -0.5, 0, Math.PI * 2); ctx.fill();
+
+        const sa = animTime * 2.5;
+        ctx.fillStyle = '#ffe259';
+        ctx.beginPath(); ctx.arc(o.x + Math.cos(sa)*(o.r+9), o.y + Math.sin(sa)*(o.r+9), 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Glossy Mochi-Jelly Mushroom Bounce Pads
+      for (const j of jellies) {
+        const w = 1 + Math.sin(animTime * 26) * j.wobble * 0.25;
+        const h = 1 - Math.sin(animTime * 26) * j.wobble * 0.22;
+        const stemH = Math.max(4, FLOOR_Y - (j.y + 4));
+        ctx.fillStyle = P.jellyStem;
+        rr(j.x - 5.5, j.y + 3, 11, stemH, 4); ctx.fill();
+        ctx.strokeStyle = P.outline; ctx.lineWidth = 1; ctx.stroke();
+
+        ctx.save(); ctx.translate(j.x, j.y); ctx.scale(w, h);
+        const jg = ctx.createRadialGradient(-j.r*0.3, -j.r*0.35, 2, 0, 0, j.r);
+        jg.addColorStop(0, '#ffd4e5');
+        jg.addColorStop(0.55, P.jellyMid);
+        jg.addColorStop(1, P.jellyDark);
+        ctx.fillStyle = jg;
+        ctx.beginPath(); ctx.arc(0, 0, j.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(130, 26, 62, 0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+        // Glossy jelly bean highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.68)';
+        ctx.beginPath(); ctx.ellipse(-j.r*0.3, -j.r*0.38, j.r*0.32, j.r*0.18, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(j.r*0.36, -j.r*0.15, 2.1, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Smooth Rounded Wooden Toy Crates
+      for (const cr of crates) {
+        const s = cr.s;
+        ctx.fillStyle = P.shadow;
+        rr(cr.x + 2, cr.y + 3, s, s, 4); ctx.fill();
+        const cg = ctx.createLinearGradient(cr.x, cr.y, cr.x, cr.y + s);
+        cg.addColorStop(0, cr.flash > 0 ? '#ffefc2' : P.crateTop);
+        cg.addColorStop(1, cr.flash > 0 ? '#ffd885' : P.crateMid);
+        ctx.fillStyle = cg;
+        rr(cr.x, cr.y, s, s, 4); ctx.fill();
+        ctx.strokeStyle = P.outline; ctx.lineWidth = 1.1; ctx.stroke();
+
+        ctx.strokeStyle = P.crateDark; ctx.lineWidth = 1.2;
+        rr(cr.x + 3.2, cr.y + 3.2, s - 6.4, s - 6.4, 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cr.x + 4.5, cr.y + 4.5);
+        ctx.lineTo(cr.x + s - 4.5, cr.y + s - 4.5);
+        ctx.stroke();
+      }
+
+      // Smooth Golden Nano Banana Collectibles
+      for (const b of bananas) {
+        if (b.got) continue;
+        const by = b.y + Math.sin(animTime * 3.8 + b.bob) * 3.2;
+        const rot = -0.35 + Math.sin(animTime * 2.2 + b.bob) * 0.14;
+        drawBananaShape(b.x, by, 1.15, rot, true);
+      }
+    }
+
+    function drawCupBack() {
+      const cx = cup.x, cy = cup.y, cw = cup.w, ch = cup.h;
+      // Smooth striped bendy straw behind rim
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = P.straw; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(cx + cw - 11, cy + 16); ctx.lineTo(cx + cw - 5, cy - 12); ctx.lineTo(cx + cw + 4, cy - 16); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.moveTo(cx + cw - 11, cy + 16); ctx.lineTo(cx + cw - 5, cy - 12); ctx.lineTo(cx + cw + 4, cy - 16); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Mug body backdrop
+      ctx.fillStyle = P.cupBody;
+      rr(cx, cy, cw, ch, 10); ctx.fill();
+
+      // Translucent chilled drink with gentle wave
+      const bob = Math.sin(animTime * 4.5) * 1.6 + cup.splash * 4;
+      ctx.save();
+      rr(cx + 4, cy + 4, cw - 8, ch - 8, 7); ctx.clip();
+      const lg = ctx.createLinearGradient(0, cy + 10, 0, cy + ch);
+      lg.addColorStop(0, P.cupLiquidTop);
+      lg.addColorStop(1, P.cupLiquidBot);
+      ctx.fillStyle = lg;
+      ctx.fillRect(cx + 3, cy + 11 + bob, cw - 6, ch);
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.ellipse(cx + cw / 2, cy + 11.5 + bob, cw * 0.44, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCupFront() {
+      const cx = cup.x, cy = cup.y, cw = cup.w, ch = cup.h;
+      // Soft front glass tint so dunked cube looks submerged
+      ctx.save();
+      rr(cx + 4, cy + 13, cw - 8, ch - 17, 7);
+      ctx.fillStyle = 'rgba(130, 222, 255, 0.28)'; ctx.fill();
+      ctx.restore();
+
+      // Rounded ceramic handle
+      ctx.strokeStyle = P.outline; ctx.lineWidth = 7.5;
+      ctx.beginPath(); ctx.arc(cx + cw - 1, cy + ch * 0.48, 8.5, -Math.PI*0.48, Math.PI*0.48); ctx.stroke();
+      ctx.strokeStyle = P.cupBody; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(cx + cw - 1, cy + ch * 0.48, 8.5, -Math.PI*0.48, Math.PI*0.48); ctx.stroke();
+
+      // Smooth front rim & bottom mug frame
+      ctx.strokeStyle = P.outline; ctx.lineWidth = 6.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + 2, cy + 4); ctx.lineTo(cx + 2, cy + ch - 10);
+      ctx.quadraticCurveTo(cx + 2, cy + ch - 2, cx + 10, cy + ch - 2);
+      ctx.lineTo(cx + cw - 10, cy + ch - 2);
+      ctx.quadraticCurveTo(cx + cw - 2, cy + ch - 2, cx + cw - 2, cy + ch - 10);
+      ctx.lineTo(cx + cw - 2, cy + 4);
+      ctx.stroke();
+
+      ctx.strokeStyle = P.cupBody; ctx.lineWidth = 4.2;
+      ctx.stroke();
+
+      // Cute star emblem on the cup
+      ctx.fillStyle = '#ffd43b';
+      ctx.beginPath(); ctx.arc(cx + cw / 2, cy + ch - 2.5, 2.2, 0, Math.PI * 2); ctx.fill();
+
+      // Floating smooth bounce pointer arrow before winning
+      if (!stageWon && !STAGES[currentStage].toybox) {
+        const ay = cy - 16 + Math.sin(animTime * 4.5) * 3.5;
+        ctx.fillStyle = '#ffd43b';
+        ctx.strokeStyle = '#996c00'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + cw/2, ay + 6);
+        ctx.lineTo(cx + cw/2 - 6, ay - 2);
+        ctx.lineTo(cx + cw/2 + 6, ay - 2);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+    }
+
+    function drawCube(c) {
+      const sp = SPRITES[spriteIdx];
+
+      // Silky fading frost trail
+      for (const t of c.trail) {
+        const a = t.life / 0.24;
+        ctx.globalAlpha = a * 0.42;
+        ctx.fillStyle = spriteIdx === 2 ? '#fff299' : (spriteIdx === 1 ? '#ffc9df' : '#d2f5ff');
+        ctx.beginPath(); ctx.arc(t.x, t.y, 2.2 + a * 3.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      const scale = (c.mini ? 0.78 : 1) * (1 - c.melt * 0.26);
+      const size = 24 * scale;
+      const half = size * 0.5;
+
+      // Soft contact shadow on countertop
+      if (c.y > FLOOR_Y - 64 && !c.inCup) {
+        const a = Math.max(0.04, 1 - (FLOOR_Y - c.y) / 68);
+        ctx.fillStyle = P.shadow;
+        ctx.globalAlpha = a;
+        ctx.beginPath(); ctx.ellipse(c.x, FLOOR_Y - 0.5, size * 0.42 * a, 2.6 * a, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.angle);
+      ctx.scale(c.sx, c.sy);
+
+      // Cute top leaf sprout for Sprite 3 (Nano Banana Ice!) or Berry leaf for Sprite 2
+      if (spriteIdx === 2) {
+        ctx.save();
+        ctx.translate(0, -half - 0.5);
+        ctx.fillStyle = '#5bb83b';
+        ctx.beginPath(); ctx.ellipse(-3, -2.5, 4.2, 2.3, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(3.2, -2.8, 4.2, 2.3, 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9fe366';
+        ctx.beginPath(); ctx.ellipse(-3.2, -3, 2, 1, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(3.4, -3.2, 2, 1, 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (spriteIdx === 1) {
+        ctx.fillStyle = '#6ec770';
+        ctx.beginPath(); ctx.ellipse(0, -half - 1.5, 4.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Soft translucent rounded ice cube body
+      const bodyGrad = ctx.createLinearGradient(-half, -half, half, half);
+      bodyGrad.addColorStop(0, sp.top);
+      bodyGrad.addColorStop(0.5, sp.mid);
+      bodyGrad.addColorStop(1, sp.bot);
+      ctx.fillStyle = bodyGrad;
+      rr(-half, -half, size, size, size * 0.28); ctx.fill();
+
+      // Inner frosted rim glow
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1.6;
+      rr(-half + 1.2, -half + 1.2, size - 2.4, size - 2.4, size * 0.24); ctx.stroke();
+
+      // Outer crisp soft stroke
+      ctx.strokeStyle = sp.stroke;
+      ctx.lineWidth = 1.25;
+      rr(-half, -half, size, size, size * 0.28); ctx.stroke();
+
+      // Suspended Nano Banana charm inside Sprite 3's translucent crystal belly!
+      if (spriteIdx === 2) {
+        ctx.globalAlpha = 0.92;
+        drawBananaShape(0.4, half * 0.42, 0.62 * scale, -0.25 + Math.sin(animTime * 3) * 0.08, false);
+        ctx.globalAlpha = 1;
+      } else if (spriteIdx === 0) {
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath(); ctx.arc(3.5, 4.5, 2.2 * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-4.2, 6, 1.3 * scale, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Glossy curved corner ice sheen
+      ctx.fillStyle = 'rgba(255,255,255,0.78)';
+      ctx.beginPath();
+      ctx.ellipse(-half * 0.45, -half * 0.56, half * 0.34, half * 0.14, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Dynamic expressive smooth vector face!
+      let expr = c.face;
+      if (expr === 'idle' && c.faceTimer <= 0 && c.blinkTimer < 0) expr = 'blink';
+      if (c.faceTimer <= 0 && !aiming && expr !== 'blink' && !c.inCup) expr = 'idle';
+
+      const eyeY = -half * 0.14;
+      const ex = half * 0.38;
+
+      // Soft rosy blushed cheeks
+      ctx.fillStyle = sp.cheek;
+      ctx.beginPath(); ctx.ellipse(-ex - 2.6, eyeY + 3.2, 2.5, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(ex + 2.6, eyeY + 3.2, 2.5, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = sp.eye;
+      ctx.fillStyle = sp.eye;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (expr === 'blink') {
+        ctx.beginPath(); ctx.moveTo(-ex - 1.8, eyeY + 0.5); ctx.lineTo(-ex + 1.8, eyeY + 0.5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ex - 1.8, eyeY + 0.5); ctx.lineTo(ex + 1.8, eyeY + 0.5); ctx.stroke();
+      } else if (expr === 'bonk') {
+        ctx.beginPath();
+        ctx.moveTo(-ex - 1.8, eyeY - 1.4); ctx.lineTo(-ex + 1.2, eyeY + 0.2); ctx.lineTo(-ex - 1.8, eyeY + 1.8);
+        ctx.moveTo(ex + 1.8, eyeY - 1.4); ctx.lineTo(ex - 1.2, eyeY + 0.2); ctx.lineTo(ex + 1.8, eyeY + 1.8);
+        ctx.stroke();
+      } else if (expr === 'happy') {
+        ctx.beginPath();
+        ctx.arc(-ex, eyeY + 1.2, 2.1, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ex, eyeY + 1.2, 2.1, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      } else {
+        const er = expr === 'aim' ? 2.15 : 1.75;
+        ctx.beginPath(); ctx.arc(-ex, eyeY, er, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex, eyeY, er, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-ex - 0.55, eyeY - 0.65, 0.72, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ex - 0.55, eyeY - 0.65, 0.72, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Tiny cute smile / o mouth (placed clearly above the golden banana belly!)
+      ctx.strokeStyle = sp.eye; ctx.fillStyle = sp.eye; ctx.lineWidth = 1.2;
+      if (expr === 'fly' || expr === 'warm') {
+        ctx.beginPath(); ctx.arc(0, eyeY + 2.8, 1.3, 0, Math.PI * 2); ctx.fill();
+      } else if (expr === 'happy') {
+        ctx.beginPath(); ctx.arc(0, eyeY + 1.8, 2.2, 0.15, Math.PI - 0.15); ctx.stroke();
+      }
+
+      ctx.restore();
+
+      // Soft orbiting golden nano-sparkle on Sprite 3
+      if (spriteIdx === 2 && !c.mini) {
+        const sAng = animTime * 2.4;
+        const sx = c.x + Math.cos(sAng) * 16.5;
+        const sy = c.y + Math.sin(sAng) * 13;
+        const sg = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, 5);
+        sg.addColorStop(0, '#fff5a6');
+        sg.addColorStop(1, 'rgba(255, 240, 120, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff9d6';
+        ctx.beginPath(); ctx.arc(sx, sy, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawAimTrajectory() {
+      if (!aiming || !aimTarget) return;
+      const dx = aimStart.x - aimCurr.x, dy = aimStart.y - aimCurr.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 6) return;
+      const clamped = Math.min(dist, MAX_PULL);
+      const vx = (dx / dist) * clamped * LAUNCH_MULT;
+      const vy = (dy / dist) * clamped * LAUNCH_MULT;
+
+      ctx.strokeStyle = P.aimDotHi;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(aimTarget.x, aimTarget.y);
+      ctx.lineTo(aimTarget.x - (dx / dist) * clamped * 0.42, aimTarget.y - (dy / dist) * clamped * 0.42);
+      ctx.stroke();
+
+      const sim = { x: aimTarget.x, y: aimTarget.y, vx, vy };
+      const simDt = 1 / 60;
+      for (let i = 0; i < 48; i++) {
+        applyFields(sim, simDt, true);
+        sim.x += sim.vx * simDt; sim.y += sim.vy * simDt;
+        if (sim.x < WALL_L || sim.x > WALL_R || sim.y > FLOOR_Y || sim.y < WALL_T) break;
+        if (i % 3 === 0) {
+          ctx.globalAlpha = 1 - i / 52;
+          ctx.fillStyle = i % 6 === 0 ? P.aimDotHi : P.aimDot;
+          ctx.beginPath(); ctx.arc(sim.x, sim.y, i < 18 ? 2.4 : 1.7, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawParticlesAndHUD() {
+      for (const p of particles) {
+        const a = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (0.5 + 0.5 * a), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.font = '700 12px ui-rounded, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      for (const f of floaters) {
+        ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+        ctx.fillStyle = P.shadow;
+        ctx.fillText(f.text, f.x + 1, f.y + 1.5);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, f.x, f.y);
+      }
+      ctx.globalAlpha = 1;
+
+      if (currentStage === 0 && shots === 0 && !aiming) {
+        const c = findMainCube();
+        if (c) {
+          const bob = Math.sin(animTime * 4) * 3.5;
+          const hx = Math.max(48, Math.min(VW - 48, c.x));
+          const hy = c.y - 38 + bob;
+          ctx.fillStyle = P.badgeBg;
+          rr(hx - 40, hy, 80, 18, 9); ctx.fill();
+          ctx.strokeStyle = P.badgeBorder; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = P.text;
+          ctx.font = '600 9.5px ui-rounded, system-ui, sans-serif';
+          ctx.fillText('Drag to flick', hx, hy + 12.2);
+        }
+      }
+
+      if (stageWon && !STAGES[currentStage].toybox) {
+        const bw = 188, bh = 62;
+        const bx = VW / 2 - bw / 2;
+        const by = VH / 2 - bh / 2 - 20;
+        ctx.fillStyle = P.shadow;
+        rr(bx + 2, by + 4, bw, bh, 16); ctx.fill();
+        ctx.fillStyle = P.badgeBg;
+        rr(bx, by, bw, bh, 16); ctx.fill();
+        ctx.strokeStyle = '#ffd24c'; ctx.lineWidth = 2; ctx.stroke();
+
+        const got = bananas.filter(b => b.got).length;
+        ctx.textAlign = 'center';
+        ctx.font = '700 14px ui-rounded, system-ui, sans-serif';
+        ctx.fillStyle = P.text;
+        ctx.fillText(currentStage === 5 ? 'All Chilled!' : 'Nice Dunk!', VW / 2, by + 24);
+        ctx.font = '600 11px ui-rounded, system-ui, sans-serif';
+        ctx.fillStyle = '#d99814';
+        ctx.fillText(`${'★'.repeat(got)}${'☆'.repeat(3 - got)} · Tap for ${currentStage < 5 ? 'Stage ' + (currentStage + 2) : 'Toybox'}`, VW / 2, by + 44);
+      }
+    }
+
+    function draw() {
+      ctx.save();
+      ctx.setTransform(renderScaleX, 0, 0, renderScaleY, 0, 0);
+      if (shake > 0.2) {
+        ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
+      }
+      drawBackground();
+      drawPlatformsAndToys();
+      drawCupBack();
+      drawAimTrajectory();
+      for (const c of cubes) drawCube(c);
+      drawCupFront();
+      drawParticlesAndHUD();
+      ctx.restore();
+    }
+
+    // ---------- Main Loop ----------
+    let lastT = performance.now();
+    let acc = 0;
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      acc += dt;
+      while (acc >= FIXED_DT) {
+        stepPhysics(FIXED_DT);
+        acc -= FIXED_DT;
+      }
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    updatePalette();
+    loadStage(0);
+    resizeCanvas();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

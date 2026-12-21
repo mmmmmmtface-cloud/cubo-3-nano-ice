@@ -1,0 +1,25 @@
+{
+  "name": "CUBO 3: Nano Ice",
+  "short_name": "CUBO 3",
+  "description": "Cozy physics slingshot & toybox game featuring the Nano Banana Ice Cube hero.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#191529",
+  "theme_color": "#f4e6d2",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
