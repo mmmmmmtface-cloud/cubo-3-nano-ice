@@ -107,7 +107,8 @@
   <canvas id="gl-canvas"></canvas>
 
   <!-- Minimal top bar -->
-  <div class="pointer-events-none fixed top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-10">
+  <div class="pointer-events-none fixed top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-10"
+       style="padding-top: env(safe-area-inset-top);">
     <div class="pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[var(--card)]/85 border border-[var(--border)] backdrop-blur-md shadow-sm">
       <span class="text-xs font-semibold tracking-tight text-[var(--foreground)]">Laptop Buddy</span>
       <span class="h-3.5 w-px bg-[var(--border)]"></span>
@@ -115,30 +116,24 @@
     </div>
 
     <div class="pointer-events-auto flex items-center gap-1.5">
-      <button id="btn-reset" title="Reset position (R)"
+      <button id="btn-build" title="Toggle Build Mode"
+        class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer shadow-sm">
+        Build Mode
+      </button>
+      <button id="btn-reset" title="Reset position"
         class="px-2.5 py-1.5 rounded-full text-xs font-medium bg-[var(--card)]/85 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] backdrop-blur-md transition cursor-pointer">
         Reset
       </button>
       <button id="btn-export" title="Download OBJ mesh"
-        class="px-2.5 py-1.5 rounded-full text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+        class="hidden sm:inline-flex px-2.5 py-1.5 rounded-full text-xs font-medium bg-[var(--card)]/85 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] backdrop-blur-md transition cursor-pointer">
         Export .OBJ
       </button>
     </div>
   </div>
 
-  <!-- Minimal bottom controls hint -->
-  <div class="pointer-events-none fixed bottom-3 left-3 right-3 hidden sm:flex items-center justify-center z-10">
-    <div class="flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-[var(--card)]/80 border border-[var(--border)] backdrop-blur-md text-xs text-[var(--muted-foreground)] shadow-sm">
-      <span class="flex items-center gap-1"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> Move</span>
-      <span class="h-3 w-px bg-[var(--border)]"></span>
-      <span class="flex items-center gap-1"><span class="kbd">Space</span> Jump</span>
-      <span class="h-3 w-px bg-[var(--border)]"></span>
-      <span>Drag to orbit · Scroll to zoom</span>
-    </div>
-  </div>
-
-  <!-- Compact mobile touch controls -->
-  <div class="sm:hidden fixed bottom-3 left-3 right-3 flex items-end justify-between z-10 pointer-events-none">
+  <!-- Play Mode: Touch controls (no WASD hint) -->
+  <div id="play-controls" class="fixed bottom-4 left-4 right-4 flex items-end justify-between z-10 pointer-events-none"
+       style="padding-bottom: env(safe-area-inset-bottom);">
     <div class="pointer-events-auto grid grid-cols-3 gap-1.5">
       <div></div>
       <button class="touch-btn" data-key="KeyW" aria-label="Forward">↑</button>
@@ -147,7 +142,31 @@
       <button class="touch-btn" data-key="KeyS" aria-label="Back">↓</button>
       <button class="touch-btn" data-key="KeyD" aria-label="Right">→</button>
     </div>
-    <button class="pointer-events-auto touch-btn px-4 w-auto h-12 rounded-2xl text-xs" data-key="Space">Jump</button>
+    <button class="pointer-events-auto touch-btn px-5 w-auto h-12 rounded-2xl text-xs font-semibold shadow-sm" data-key="Space">Jump</button>
+  </div>
+
+  <!-- Build Mode: Toolbar (hidden in Play Mode) -->
+  <div id="build-controls" class="hidden fixed bottom-4 left-3 right-3 flex flex-col items-center gap-2 z-10 pointer-events-none"
+       style="padding-bottom: env(safe-area-inset-bottom);">
+    <div class="pointer-events-auto flex flex-wrap items-center justify-center gap-2 px-3 py-2 rounded-2xl bg-[var(--card)]/90 border border-[var(--border)] backdrop-blur-md shadow-md">
+      <div class="flex items-center gap-1 rounded-full bg-[var(--secondary)]/80 p-0.5">
+        <button id="tool-place" class="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition cursor-pointer">
+          + Block
+        </button>
+        <button id="tool-erase" class="px-3 py-1 rounded-full text-xs font-medium text-[var(--foreground)] hover:opacity-80 transition cursor-pointer">
+          Erase
+        </button>
+      </div>
+      <span class="h-4 w-px bg-[var(--border)]"></span>
+      <div id="block-swatches" class="flex items-center gap-1.5" aria-label="Block color"></div>
+      <span class="h-4 w-px bg-[var(--border)]"></span>
+      <button id="btn-clear-blocks" class="px-2.5 py-1 rounded-full text-xs font-medium border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+        Clear
+      </button>
+    </div>
+    <div class="px-3 py-1 rounded-full bg-[var(--card)]/75 border border-[var(--border)] backdrop-blur-sm text-xs text-[var(--muted-foreground)]">
+      Tap to place · Drag to look · Pinch / 2-finger to zoom &amp; pan
+    </div>
   </div>
 
   <script>
@@ -266,6 +285,29 @@
         b01*det, (-a22*a01 + a02*a21)*det, (a12*a01 - a02*a11)*det,
         b11*det, (a22*a00 - a02*a20)*det, (-a12*a00 + a02*a10)*det,
         b21*det, (-a21*a00 + a01*a20)*det, (a11*a00 - a01*a10)*det
+      ]);
+    }
+    function m4Invert(a) {
+      const a00=a[0],a01=a[1],a02=a[2],a03=a[3];
+      const a10=a[4],a11=a[5],a12=a[6],a13=a[7];
+      const a20=a[8],a21=a[9],a22=a[10],a23=a[11];
+      const a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+      const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10;
+      const b03=a01*a12-a02*a11, b04=a01*a13-a03*a11, b05=a02*a13-a03*a12;
+      const b06=a20*a31-a21*a30, b07=a20*a32-a22*a30, b08=a20*a33-a23*a30;
+      const b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+      let det = b00*b11 - b01*b10 + b02*b09 + b03*b08 - b04*b07 + b05*b06;
+      if (Math.abs(det) < 1e-8) return null;
+      det = 1 / det;
+      return new Float32Array([
+        (a11*b11 - a12*b10 + a13*b09)*det, (a02*b10 - a01*b11 - a03*b09)*det,
+        (a31*b05 - a32*b04 + a33*b03)*det, (a22*b04 - a21*b05 - a23*b03)*det,
+        (a12*b08 - a10*b11 - a13*b07)*det, (a00*b11 - a02*b08 + a03*b07)*det,
+        (a32*b02 - a30*b05 - a33*b01)*det, (a20*b05 - a22*b02 + a23*b01)*det,
+        (a10*b10 - a11*b08 + a13*b06)*det, (a01*b08 - a00*b10 - a03*b06)*det,
+        (a30*b04 - a31*b02 + a33*b00)*det, (a21*b02 - a20*b04 - a23*b00)*det,
+        (a11*b07 - a10*b09 - a12*b06)*det, (a00*b09 - a01*b07 + a02*b06)*det,
+        (a31*b01 - a30*b03 - a32*b00)*det, (a20*b03 - a21*b01 + a22*b00)*det
       ]);
     }
 
@@ -555,7 +597,8 @@
       shoeBody:   createRoundedBox(0.21, 0.13, 0.32, 0.055, 6),
       shoeSole:   createRoundedBox(0.225, 0.052, 0.34, 0.02, 5),
       shoeTongue: createSphere(0.065, 8, 10),
-      jumpCube:   createRoundedBox(2.4, 1.15, 2.4, 0.12, 8),
+      jumpCube:   createRoundedBox(1.2, 1.2, 1.2, 0.085, 8),
+      blockPad:   createRoundedBox(1.26, 0.03, 1.26, 0.012, 3),
       ground:     createPlane(54, 54),
       shadow:     createPlane(1, 1),
     };
@@ -837,11 +880,144 @@
     }
 
     // ---------------------------------------------------------
-    // World & Character State
+    // World, Blocks & Build Mode State
     // ---------------------------------------------------------
-    const CUBE = { x: 0, z: -2.6, halfW: 1.2, halfD: 1.2, topY: 1.15 };
+    const BLOCK_SIZE = 1.2;
+    const HALF_B = BLOCK_SIZE / 2;
+    const GRID_LIMIT = 10;
     const WORLD_RADIUS = 13.5;
-    const CHAR_R = 0.56;
+    const CHAR_R = 0.52;
+    const CHAR_H = 1.3;
+    const STORAGE_KEY = 'laptop_buddy_blocks_v1';
+
+    const BLOCK_COLORS = [
+      { name: 'Coral',    rgb: [0.97, 0.71, 0.62], hex: '#f7b59e' },
+      { name: 'Mint',     rgb: [0.64, 0.87, 0.79], hex: '#a3dec9' },
+      { name: 'Cream',    rgb: [0.96, 0.92, 0.83], hex: '#f5ebd4' },
+      { name: 'Sky',      rgb: [0.68, 0.84, 0.95], hex: '#add6f2' },
+      { name: 'Lavender', rgb: [0.80, 0.74, 0.94], hex: '#ccbcf0' },
+      { name: 'Slate',    rgb: [0.36, 0.41, 0.49], hex: '#5c697d' },
+    ];
+    let selectedBlockColorIdx = 0;
+
+    let buildMode = false;
+    let buildTool = 'place'; // 'place' | 'erase'
+    let blocks = [];
+    let blockMap = new Map();
+    let lastProj = m4Identity();
+    let lastView = m4Identity();
+    let previewTarget = null; // { gx, gy, gz, valid }
+    let eraseTarget = null;   // block object
+    let pointerScreen = null; // { x, y }
+
+    function blockKey(gx, gy, gz) {
+      return `${gx},${gy},${gz}`;
+    }
+
+    function saveBlocks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(blocks.map(b => [b.gx, b.gy, b.gz, b.colorIdx])));
+      } catch (_) {}
+    }
+
+    function rebuildBlockMap() {
+      blockMap.clear();
+      for (const b of blocks) blockMap.set(blockKey(b.gx, b.gy, b.gz), b);
+    }
+
+    function addBlock(gx, gy, gz, colorIdx = selectedBlockColorIdx) {
+      if (gy < 0 || gy > 8 || Math.abs(gx) > GRID_LIMIT || Math.abs(gz) > GRID_LIMIT) return false;
+      const k = blockKey(gx, gy, gz);
+      if (blockMap.has(k)) return false;
+      const b = { gx, gy, gz, colorIdx };
+      blocks.push(b);
+      blockMap.set(k, b);
+      saveBlocks();
+      return true;
+    }
+
+    function removeBlock(b) {
+      if (!b) return false;
+      const k = blockKey(b.gx, b.gy, b.gz);
+      if (!blockMap.has(k)) return false;
+      blockMap.delete(k);
+      blocks = blocks.filter(item => item !== b);
+      saveBlocks();
+      return true;
+    }
+
+    function seedStarterBlocks() {
+      blocks = [
+        { gx: 0, gy: 0, gz: -2, colorIdx: 0 },
+        { gx: 1, gy: 0, gz: -2, colorIdx: 0 },
+      ];
+      rebuildBlockMap();
+    }
+
+    function loadBlocks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            blocks = parsed
+              .filter(a => Array.isArray(a) && a.length >= 3)
+              .map(([gx, gy, gz, ci]) => ({
+                gx: Math.round(gx),
+                gy: Math.max(0, Math.round(gy)),
+                gz: Math.round(gz),
+                colorIdx: typeof ci === 'number' ? ci % BLOCK_COLORS.length : 0,
+              }));
+            rebuildBlockMap();
+            return;
+          }
+        }
+      } catch (_) {}
+      seedStarterBlocks();
+    }
+    loadBlocks();
+
+    // Build color swatches UI
+    const blockSwatchesEl = document.getElementById('block-swatches');
+    BLOCK_COLORS.forEach((c, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'swatch' + (idx === 0 ? ' active' : '');
+      btn.style.background = c.hex;
+      btn.title = c.name;
+      btn.addEventListener('click', () => {
+        selectedBlockColorIdx = idx;
+        setBuildTool('place');
+        blockSwatchesEl.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('active', i === idx));
+      });
+      blockSwatchesEl.appendChild(btn);
+    });
+
+    const btnBuild = document.getElementById('btn-build');
+    const playControlsEl = document.getElementById('play-controls');
+    const buildControlsEl = document.getElementById('build-controls');
+    const toolPlaceBtn = document.getElementById('tool-place');
+    const toolEraseBtn = document.getElementById('tool-erase');
+
+    function setBuildTool(tool) {
+      buildTool = tool;
+      const isPlace = tool === 'place';
+      toolPlaceBtn.className = isPlace
+        ? 'px-3 py-1 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition cursor-pointer'
+        : 'px-3 py-1 rounded-full text-xs font-medium text-[var(--foreground)] hover:opacity-80 transition cursor-pointer';
+      toolEraseBtn.className = !isPlace
+        ? 'px-3 py-1 rounded-full text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition cursor-pointer'
+        : 'px-3 py-1 rounded-full text-xs font-medium text-[var(--foreground)] hover:opacity-80 transition cursor-pointer';
+    }
+    toolPlaceBtn.addEventListener('click', () => setBuildTool('place'));
+    toolEraseBtn.addEventListener('click', () => setBuildTool('erase'));
+
+    document.getElementById('btn-clear-blocks').addEventListener('click', () => {
+      blocks = [];
+      blockMap.clear();
+      saveBlocks();
+      previewTarget = null;
+      eraseTarget = null;
+    });
 
     const state = {
       x: 0,
@@ -873,20 +1049,57 @@
       targetZ: -0.4,
     };
 
+    const freeCam = {
+      yaw: 0.55,
+      pitch: 0.62,
+      dist: 10.5,
+      targetX: 0,
+      targetY: 0.5,
+      targetZ: -1.5,
+    };
+
+    function activeCam() {
+      return buildMode ? freeCam : cam;
+    }
+
+    function setBuildMode(enabled) {
+      buildMode = enabled;
+      if (buildMode) {
+        freeCam.targetX = state.x;
+        freeCam.targetY = Math.max(0.4, state.y + 0.4);
+        freeCam.targetZ = state.z - 1.2;
+        freeCam.yaw = cam.yaw;
+        freeCam.pitch = Math.max(0.48, cam.pitch);
+        freeCam.dist = Math.max(8.5, cam.dist + 2.5);
+        btnBuild.textContent = 'Play';
+        playControlsEl.classList.add('hidden');
+        buildControlsEl.classList.remove('hidden');
+        Object.keys(keys).forEach(k => keys[k] = false);
+      } else {
+        btnBuild.textContent = 'Build Mode';
+        playControlsEl.classList.remove('hidden');
+        buildControlsEl.classList.add('hidden');
+        previewTarget = null;
+        eraseTarget = null;
+      }
+    }
+    btnBuild.addEventListener('click', () => setBuildMode(!buildMode));
+
     const keys = {};
     window.addEventListener('keydown', (e) => {
       if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
         e.preventDefault();
       }
       keys[e.code] = true;
-      if (e.code === 'Space') state.jumpBuf = 0.14;
+      if (!buildMode && e.code === 'Space') state.jumpBuf = 0.14;
       if (e.code === 'KeyR') resetCharacter();
+      if (e.code === 'KeyB') setBuildMode(!buildMode);
     });
     window.addEventListener('keyup', (e) => {
       keys[e.code] = false;
     });
 
-    // Touch buttons
+    // Touch buttons (Play Mode)
     document.querySelectorAll('.touch-btn').forEach(btn => {
       const code = btn.dataset.key;
       const press = (e) => {
@@ -906,23 +1119,208 @@
       btn.addEventListener('pointerleave', release);
     });
 
-    // Orbit dragging + zoom
-    let dragging = false, lastX = 0, lastY = 0;
+    // ---------------------------------------------------------
+    // Exact 3D Raycasting for Block Placement Preview
+    // ---------------------------------------------------------
+    function screenToRay(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+      const invVP = m4Invert(m4Mul(lastProj, lastView));
+      if (!invVP) return null;
+
+      function unproject(z) {
+        const x = invVP[0]*nx + invVP[4]*ny + invVP[8]*z + invVP[12];
+        const y = invVP[1]*nx + invVP[5]*ny + invVP[9]*z + invVP[13];
+        const z2 = invVP[2]*nx + invVP[6]*ny + invVP[10]*z + invVP[14];
+        const w = invVP[3]*nx + invVP[7]*ny + invVP[11]*z + invVP[15];
+        return [x/w, y/w, z2/w];
+      }
+      const near = unproject(-1);
+      const far = unproject(1);
+      let dx = far[0] - near[0], dy = far[1] - near[1], dz = far[2] - near[2];
+      const len = Math.hypot(dx, dy, dz) || 1;
+      return { o: near, d: [dx/len, dy/len, dz/len] };
+    }
+
+    function raycastBlock(ray) {
+      let bestT = Infinity;
+      let hitBlock = null;
+      let hitNormal = [0, 1, 0];
+
+      for (const b of blocks) {
+        const cx = b.gx * BLOCK_SIZE;
+        const cy = b.gy * BLOCK_SIZE + HALF_B;
+        const cz = b.gz * BLOCK_SIZE;
+        const min = [cx - HALF_B, cy - HALF_B, cz - HALF_B];
+        const max = [cx + HALF_B, cy + HALF_B, cz + HALF_B];
+
+        let tmin = -Infinity, tmax = Infinity;
+        let nx = 0, ny = 0, nz = 0;
+
+        for (let axis = 0; axis < 3; axis++) {
+          const o = ray.o[axis], d = ray.d[axis];
+          if (Math.abs(d) < 1e-6) {
+            if (o < min[axis] || o > max[axis]) { tmin = Infinity; break; }
+          } else {
+            let t1 = (min[axis] - o) / d;
+            let t2 = (max[axis] - o) / d;
+            let sign = -1;
+            if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; sign = 1; }
+            if (t1 > tmin) {
+              tmin = t1;
+              nx = axis === 0 ? sign : 0;
+              ny = axis === 1 ? sign : 0;
+              nz = axis === 2 ? sign : 0;
+            }
+            tmax = Math.min(tmax, t2);
+            if (tmin > tmax) { tmin = Infinity; break; }
+          }
+        }
+        if (tmin > 0.05 && tmin < bestT) {
+          bestT = tmin;
+          hitBlock = b;
+          hitNormal = [nx, ny, nz];
+        }
+      }
+      return hitBlock ? { t: bestT, block: hitBlock, normal: hitNormal } : null;
+    }
+
+    function updatePreviewFromScreen(clientX, clientY) {
+      if (!buildMode) { previewTarget = null; eraseTarget = null; return; }
+      const ray = screenToRay(clientX, clientY);
+      if (!ray) { previewTarget = null; eraseTarget = null; return; }
+
+      const hit = raycastBlock(ray);
+      if (buildTool === 'erase') {
+        previewTarget = null;
+        eraseTarget = hit ? hit.block : null;
+        return;
+      }
+
+      eraseTarget = null;
+      if (hit) {
+        const gx = hit.block.gx + hit.normal[0];
+        const gy = hit.block.gy + hit.normal[1];
+        const gz = hit.block.gz + hit.normal[2];
+        const valid = gy >= 0 && gy <= 8 && Math.abs(gx) <= GRID_LIMIT && Math.abs(gz) <= GRID_LIMIT && !blockMap.has(blockKey(gx, gy, gz));
+        previewTarget = { gx, gy, gz, valid };
+        return;
+      }
+
+      // Ground plane y = 0
+      if (ray.d[1] < -0.001) {
+        const t = -ray.o[1] / ray.d[1];
+        if (t > 0 && t < 60) {
+          const hx = ray.o[0] + ray.d[0] * t;
+          const hz = ray.o[2] + ray.d[2] * t;
+          const gx = Math.round(hx / BLOCK_SIZE);
+          const gz = Math.round(hz / BLOCK_SIZE);
+          const valid = Math.abs(gx) <= GRID_LIMIT && Math.abs(gz) <= GRID_LIMIT && !blockMap.has(blockKey(gx, 0, gz));
+          previewTarget = { gx, gy: 0, gz, valid };
+          return;
+        }
+      }
+      previewTarget = null;
+    }
+
+    // Multi-touch Orbit / Pan / Pinch-Zoom + Quick Tap to Place/Erase
+    const pointers = new Map();
+    let downX = 0, downY = 0, movedDist = 0, tapCandidate = false;
+    let prevPinchDist = null;
+    let prevMid = null;
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointerdown', (e) => {
-      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
+      pointerScreen = { x: e.clientX, y: e.clientY };
+
+      if (pointers.size === 1) {
+        downX = e.clientX;
+        downY = e.clientY;
+        movedDist = 0;
+        tapCandidate = (e.button === 0 || e.pointerType === 'touch');
+        prevPinchDist = null;
+        prevMid = null;
+        if (buildMode) updatePreviewFromScreen(e.clientX, e.clientY);
+      } else {
+        tapCandidate = false;
+      }
     });
-    window.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
-      lastX = e.clientX; lastY = e.clientY;
-      cam.yaw -= dx * 0.007;
-      cam.pitch = Math.max(0.14, Math.min(1.18, cam.pitch + dy * 0.006));
+
+    canvas.addEventListener('pointermove', (e) => {
+      pointerScreen = { x: e.clientX, y: e.clientY };
+      const c = activeCam();
+
+      if (!pointers.has(e.pointerId)) {
+        if (buildMode) updatePreviewFromScreen(e.clientX, e.clientY);
+        return;
+      }
+
+      const prev = pointers.get(e.pointerId);
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: prev.button, shift: e.shiftKey });
+
+      if (pointers.size === 1) {
+        movedDist += Math.hypot(dx, dy);
+        if (buildMode && (prev.button === 2 || e.shiftKey)) {
+          // Right-drag / Shift-drag pan freecam
+          const panScale = c.dist * 0.0014;
+          const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
+          const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
+          c.targetX -= rx * dx * panScale - fx * dy * panScale;
+          c.targetZ -= rz * dx * panScale - fz * dy * panScale;
+        } else {
+          c.yaw -= dx * 0.007;
+          c.pitch = Math.max(0.14, Math.min(1.28, c.pitch + dy * 0.006));
+        }
+        if (buildMode && movedDist > 6) updatePreviewFromScreen(e.clientX, e.clientY);
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+
+        if (prevPinchDist !== null) {
+          c.dist = Math.max(3.2, Math.min(24.0, c.dist - (dist - prevPinchDist) * 0.025));
+        }
+        if (prevMid !== null && buildMode) {
+          const mdx = mid.x - prevMid.x;
+          const mdy = mid.y - prevMid.y;
+          const panScale = c.dist * 0.0016;
+          const rx = Math.cos(c.yaw), rz = -Math.sin(c.yaw);
+          const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
+          c.targetX -= rx * mdx * panScale - fx * mdy * panScale;
+          c.targetZ -= rz * mdx * panScale - fz * mdy * panScale;
+        }
+        prevPinchDist = dist;
+        prevMid = mid;
+      }
     });
-    window.addEventListener('pointerup', () => dragging = false);
+
+    function endPointer(e) {
+      if (buildMode && tapCandidate && movedDist < 10 && pointers.size === 1) {
+        updatePreviewFromScreen(e.clientX, e.clientY);
+        if (buildTool === 'place' && previewTarget && previewTarget.valid) {
+          addBlock(previewTarget.gx, previewTarget.gy, previewTarget.gz, selectedBlockColorIdx);
+          updatePreviewFromScreen(e.clientX, e.clientY);
+        } else if (buildTool === 'erase' && eraseTarget) {
+          removeBlock(eraseTarget);
+          updatePreviewFromScreen(e.clientX, e.clientY);
+        }
+      }
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) { prevPinchDist = null; prevMid = null; }
+      if (pointers.size === 0) tapCandidate = false;
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
-      cam.dist = Math.max(3.6, Math.min(14.0, cam.dist + e.deltaY * 0.004));
+      const c = activeCam();
+      c.dist = Math.max(3.2, Math.min(24.0, c.dist + e.deltaY * 0.005));
     }, { passive: false });
 
     function resetCharacter() {
@@ -930,6 +1328,13 @@
       state.vx = 0; state.vy = 0; state.vz = 0;
       state.yaw = 0; state.grounded = true;
       state.squashY = 1; state.squashVel = 0;
+      // If character spawns inside a block, lift above it
+      for (const b of blocks) {
+        const cx = b.gx * BLOCK_SIZE, cz = b.gz * BLOCK_SIZE;
+        if (Math.abs(state.x - cx) < HALF_B + CHAR_R && Math.abs(state.z - cz) < HALF_B + CHAR_R) {
+          state.y = Math.max(state.y, (b.gy + 1) * BLOCK_SIZE);
+        }
+      }
     }
     document.getElementById('btn-reset').addEventListener('click', resetCharacter);
 
@@ -1074,13 +1479,54 @@
     // ---------------------------------------------------------
     // Physics & Animation Step
     // ---------------------------------------------------------
-    function isAboveCube(x, z, pad = 0.28) {
-      return Math.abs(x - CUBE.x) < (CUBE.halfW + pad) &&
-             Math.abs(z - CUBE.z) < (CUBE.halfD + pad);
+    function getSupportHeight(x, z, footY, pad = 0.24) {
+      let best = 0;
+      for (const b of blocks) {
+        const cx = b.gx * BLOCK_SIZE;
+        const cz = b.gz * BLOCK_SIZE;
+        const topY = (b.gy + 1) * BLOCK_SIZE;
+        if (topY <= footY + 0.18 &&
+            Math.abs(x - cx) < (HALF_B + pad) &&
+            Math.abs(z - cz) < (HALF_B + pad)) {
+          if (topY > best) best = topY;
+        }
+      }
+      return best;
     }
 
     function step(dt) {
       state.time += dt;
+
+      if (buildMode) {
+        // Freecam gentle keyboard pan (optional on desktop)
+        let ix = 0, iz = 0, iy = 0;
+        if (keys['KeyW'] || keys['ArrowUp'])    iz += 1;
+        if (keys['KeyS'] || keys['ArrowDown'])  iz -= 1;
+        if (keys['KeyA'] || keys['ArrowLeft'])  ix -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+        if (keys['KeyE']) iy += 1;
+        if (keys['KeyQ']) iy -= 1;
+        if (ix || iz || iy) {
+          const speed = 7.5 * dt;
+          const fx = -Math.sin(freeCam.yaw), fz = -Math.cos(freeCam.yaw);
+          const rx =  Math.cos(freeCam.yaw), rz = -Math.sin(freeCam.yaw);
+          freeCam.targetX += (fx * iz + rx * ix) * speed;
+          freeCam.targetZ += (fz * iz + rz * ix) * speed;
+          freeCam.targetY = Math.max(0.1, Math.min(8.0, freeCam.targetY + iy * speed));
+        }
+        // Keep character blinking nicely while you build!
+        state.blinkTimer -= dt;
+        if (state.blinkTimer <= 0) {
+          state.blinkPhase = 1;
+          state.blinkTimer = 2.4 + Math.random() * 2.6;
+        }
+        if (state.blinkPhase > 0) state.blinkPhase = Math.max(0, state.blinkPhase - dt * 5.2);
+        const blinkAmt = state.blinkPhase > 0 ? Math.sin(state.blinkPhase * Math.PI) : 0;
+        if (Math.abs(blinkAmt - lastFaceState.blink) > 0.04 || lastFaceState.mood !== 'idle') {
+          drawFace(blinkAmt, 'idle');
+        }
+        return;
+      }
 
       // Input vector in camera-relative XZ plane
       let ix = 0, iz = 0;
@@ -1106,19 +1552,25 @@
       state.x += state.vx * dt;
       state.z += state.vz * dt;
 
-      // Horizontal cube collision when below cube top
-      if (state.y < CUBE.topY - 0.14) {
-        const dx = state.x - CUBE.x;
-        const dz = state.z - CUBE.z;
-        const ox = CUBE.halfW + CHAR_R - Math.abs(dx);
-        const oz = CUBE.halfD + CHAR_R - Math.abs(dz);
-        if (ox > 0 && oz > 0) {
-          if (ox < oz) {
-            state.x += dx >= 0 ? ox : -ox;
-            state.vx = 0;
-          } else {
-            state.z += dz >= 0 ? oz : -oz;
-            state.vz = 0;
+      // Horizontal collision against all solid placed blocks
+      for (const b of blocks) {
+        const botY = b.gy * BLOCK_SIZE;
+        const topY = botY + BLOCK_SIZE;
+        if (state.y < topY - 0.14 && state.y + CHAR_H > botY + 0.08) {
+          const cx = b.gx * BLOCK_SIZE;
+          const cz = b.gz * BLOCK_SIZE;
+          const dx = state.x - cx;
+          const dz = state.z - cz;
+          const ox = HALF_B + CHAR_R - Math.abs(dx);
+          const oz = HALF_B + CHAR_R - Math.abs(dz);
+          if (ox > 0 && oz > 0) {
+            if (ox < oz) {
+              state.x += dx >= 0 ? ox : -ox;
+              state.vx = 0;
+            } else {
+              state.z += dz >= 0 ? oz : -oz;
+              state.vz = 0;
+            }
           }
         }
       }
@@ -1149,7 +1601,7 @@
       state.vy -= 25.0 * dt;
       state.y += state.vy * dt;
 
-      const supportY = isAboveCube(state.x, state.z, 0.24) ? CUBE.topY : 0;
+      const supportY = getSupportHeight(state.x, state.z, state.y, 0.24);
       if (state.y <= supportY) {
         if (!wasGrounded && state.vy < -3.0) {
           state.squashY = 0.78;
@@ -1225,36 +1677,56 @@
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
       const aspect = canvas.width / (canvas.height || 1);
-      const proj = m4Perspective(42 * Math.PI / 180, aspect, 0.1, 80);
+      const c = activeCam();
+      const proj = m4Perspective(42 * Math.PI / 180, aspect, 0.1, 90);
 
-      const ex = cam.targetX + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
-      const ey = cam.targetY + Math.sin(cam.pitch) * cam.dist;
-      const ez = cam.targetZ + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
-      const view = m4LookAt([ex, ey, ez], [cam.targetX, cam.targetY, cam.targetZ], [0, 1, 0]);
+      const ex = c.targetX + Math.sin(c.yaw) * Math.cos(c.pitch) * c.dist;
+      const ey = c.targetY + Math.sin(c.pitch) * c.dist;
+      const ez = c.targetZ + Math.cos(c.yaw) * Math.cos(c.pitch) * c.dist;
+      const view = m4LookAt([ex, ey, ez], [c.targetX, c.targetY, c.targetZ], [0, 1, 0]);
+      lastProj = proj;
+      lastView = view;
 
       gl.uniformMatrix4fv(loc.uProj, false, proj);
       gl.uniformMatrix4fv(loc.uView, false, view);
       gl.uniform3fv(loc.uEyePos, [ex, ey, ez]);
       gl.uniform3fv(loc.uBgColor, bgRgb);
 
+      // Update touch placement preview from center if no pointer hovered yet
+      if (buildMode && !pointerScreen && !previewTarget && !eraseTarget) {
+        const rect = canvas.getBoundingClientRect();
+        updatePreviewFromScreen(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      }
+
       // Minimalist terrain
       let gM = m4RotateX(m4Identity(), -Math.PI / 2);
       drawMesh(meshes.ground, gM, [1, 1, 1], { tex: groundTex, roughness: 0.92, exportable: false });
 
-      // Jumpable cube
-      let cM = m4Translate(m4Identity(), CUBE.x, CUBE.topY / 2, CUBE.z);
-      drawMesh(meshes.jumpCube, cM, currentPreset.cube, { roughness: 0.56, exportable: false });
+      // Placed blocks
+      for (const b of blocks) {
+        const col = BLOCK_COLORS[b.colorIdx]?.rgb || BLOCK_COLORS[0].rgb;
+        const isErasing = buildMode && eraseTarget === b;
+        const bM = m4Translate(m4Identity(), b.gx * BLOCK_SIZE, b.gy * BLOCK_SIZE + HALF_B, b.gz * BLOCK_SIZE);
+        drawMesh(meshes.jumpCube, bM, isErasing ? [0.95, 0.35, 0.35] : col, {
+          roughness: isErasing ? 0.35 : 0.56,
+          emissive: isErasing ? 0.25 : 0.0,
+          exportable: false,
+        });
+      }
 
-      // Cube ground shadow
+      // Soft shadows (ground-level blocks + character contact shadow)
       gl.depthMask(false);
-      let cubeShad = m4Translate(m4Identity(), CUBE.x, 0.008, CUBE.z);
-      cubeShad = m4RotateX(cubeShad, -Math.PI / 2);
-      cubeShad = m4Scale(cubeShad, 3.6, 3.6, 1);
-      drawMesh(meshes.shadow, cubeShad, [1, 1, 1], { tex: shadTex, emissive: 1, alpha: 0.55, exportable: false });
+      for (const b of blocks) {
+        if (b.gy !== 0) continue;
+        let bs = m4Translate(m4Identity(), b.gx * BLOCK_SIZE, 0.008, b.gz * BLOCK_SIZE);
+        bs = m4RotateX(bs, -Math.PI / 2);
+        bs = m4Scale(bs, 2.05, 2.05, 1);
+        drawMesh(meshes.shadow, bs, [1, 1, 1], { tex: shadTex, emissive: 1, alpha: 0.45, exportable: false });
+      }
 
-      // Character dynamic contact shadow (lands on ground or cube top)
-      const shadowY = isAboveCube(state.x, state.z, 0.24) ? CUBE.topY + 0.008 : 0.012;
-      const hAbove = Math.max(0, state.y - shadowY);
+      // Character dynamic contact shadow (lands on ground or highest block underneath)
+      const shadowY = getSupportHeight(state.x, state.z, state.y, 0.24) + 0.012;
+      const hAbove = Math.max(0, state.y - (shadowY - 0.012));
       const sScale = 1.9 * (1 / (1 + hAbove * 0.28));
       const sAlpha = 0.85 / (1 + hAbove * 0.55);
       let charShad = m4Translate(m4Identity(), state.x, shadowY, state.z);
@@ -1265,6 +1737,34 @@
 
       // Cute Laptop Character
       drawCharacter(false);
+
+      // Build Mode Ghost Placement Preview (rendered last with soft pulsing translucency)
+      if (buildMode && buildTool === 'place' && previewTarget) {
+        const px = previewTarget.gx * BLOCK_SIZE;
+        const py = previewTarget.gy * BLOCK_SIZE + HALF_B;
+        const pz = previewTarget.gz * BLOCK_SIZE;
+        const pulse = 0.42 + 0.14 * Math.sin(state.time * 5.0);
+        const col = previewTarget.valid ? BLOCK_COLORS[selectedBlockColorIdx].rgb : [0.95, 0.35, 0.35];
+
+        gl.depthMask(false);
+        // Subtle base pad on the surface below the ghost block
+        let padM = m4Translate(m4Identity(), px, previewTarget.gy * BLOCK_SIZE + 0.02, pz);
+        drawMesh(meshes.blockPad, padM, previewTarget.valid ? [1, 1, 1] : [1, 0.4, 0.4], {
+          emissive: 0.75,
+          alpha: 0.65,
+          exportable: false,
+        });
+        // Translucent ghost block
+        let pM = m4Translate(m4Identity(), px, py, pz);
+        pM = m4Scale(pM, 1.01, 1.01, 1.01);
+        drawMesh(meshes.jumpCube, pM, col, {
+          emissive: 0.35,
+          alpha: pulse,
+          roughness: 0.3,
+          exportable: false,
+        });
+        gl.depthMask(true);
+      }
     }
 
     let last = performance.now();
