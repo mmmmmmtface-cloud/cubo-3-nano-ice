@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Laptop Buddy 3D</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f2efe6;
+      --foreground: #262320;
+      --card: #faf8f3;
+      --border: rgba(38, 35, 32, 0.14);
+      --muted-foreground: #6b645c;
+      --secondary: #e6e1d5;
+      --primary: #2e8b76;
+      --primary-foreground: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #22262f;
+        --foreground: #f2f4f8;
+        --card: #2c313c;
+        --border: rgba(255, 255, 255, 0.14);
+        --muted-foreground: #b2bac7;
+        --secondary: #39404f;
+        --primary: #6ecab1;
+        --primary-foreground: #14221e;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--background);
+      color: var(--foreground);
+      user-select: none;
+      touch-action: none;
+    }
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #gl-canvas:active {
+      cursor: grabbing;
+    }
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.35rem;
+      height: 1.25rem;
+      padding: 0 0.3rem;
+      border-radius: 0.3rem;
+      border: 1px solid var(--border);
+      background: var(--background);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1;
+      font-weight: 600;
+      color: var(--foreground);
+    }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active {
+      border-color: var(--foreground);
+      transform: scale(1.12);
+    }
+    .joy-base {
+      width: 108px;
+      height: 108px;
+      border-radius: 9999px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--card) 58%, transparent);
+      border: 1.5px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      touch-action: none;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    }
+    .joy-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: color-mix(in srgb, var(--primary) 88%, var(--card));
+      border: 2px solid color-mix(in srgb, var(--primary-foreground) 75%, transparent);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.12s ease-out;
+      pointer-events: none;
+    }
+    .joy-base.active .joy-knob {
+      transition: none;
+    }
+    .jump-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      background: color-mix(in srgb, var(--card) 72%, transparent);
+      border: 1.5px solid var(--border);
+      color: var(--foreground);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      touch-action: none;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+      transition: transform 0.08s ease, background 0.1s ease;
+    }
+    .jump-btn:active, .jump-btn.pressed {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body class="relative bg-[var(--background)] text-[var(--foreground)] antialiased">
+
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- Minimal top bar -->
+  <div class="pointer-events-none fixed top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 z-10"
+       style="padding-top: env(safe-area-inset-top);">
+    <div class="pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-[var(--card)]/85 border border-[var(--border)] backdrop-blur-md shadow-sm">
+      <span class="text-xs font-semibold tracking-tight text-[var(--foreground)]">Laptop Buddy <span class="font-normal text-[var(--muted-foreground)]">v1.10</span></span>
+      <span class="h-3.5 w-px bg-[var(--border)]"></span>
+      <div id="swatches" class="flex items-center gap-1.5" aria-label="Character color"></div>
+      <span class="h-3.5 w-px bg-[var(--border)]"></span>
+      <a href="laptop-buddy.html" class="text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] whitespace-nowrap">v1</a>
+      <a href="laptop-buddy-v1.1.html" class="text-xs font-medium text-[var(--primary)] hover:underline whitespace-nowrap">v1.1</a>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-1.5">
+      <button id="btn-reset" title="Reset position"
+        class="px-2.5 py-1.5 rounded-full text-xs font-medium bg-[var(--card)]/85 border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] backdrop-blur-md transition cursor-pointer">
+        Reset
+      </button>
+      <button id="btn-export" title="Download OBJ mesh"
+        class="hidden sm:inline-flex px-2.5 py-1.5 rounded-full text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+        Export .OBJ
+      </button>
+    </div>
+  </div>
+
+  <!-- Joystick & Jump controls (no Build Mode, no WASD hint) -->
+  <div class="fixed bottom-5 left-5 right-5 flex items-end justify-between z-10 pointer-events-none"
+       style="padding-bottom: env(safe-area-inset-bottom);">
+    <div id="joy-base" class="pointer-events-auto joy-base" aria-label="Move joystick">
+      <div id="joy-knob" class="joy-knob"></div>
+    </div>
+    <button id="btn-jump" class="pointer-events-auto jump-btn cursor-pointer" aria-label="Jump">Jump</button>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('gl-canvas');
+    const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+    if (!gl) {
+      document.body.innerHTML = '<div style="padding:2rem;text-align:center;">WebGL is required to view this 3D character.</div>';
+      return;
+    }
+
+    // ---------------------------------------------------------
+    // Color presets (inspired by the generated previews)
+    // ---------------------------------------------------------
+    const PRESETS = [
+      { name: 'Pastel Mint',  body: [0.64, 0.87, 0.79], bezel: [0.56, 0.82, 0.74], accent: [0.96, 0.72, 0.77], key: [0.96, 0.98, 0.97], screenBg: '#eefcf7', eye: '#312b29', shoe: [0.64, 0.87, 0.79], hex: '#a3dec9', cube: [0.97, 0.71, 0.62] },
+      { name: 'Sunny Yellow', body: [0.99, 0.82, 0.34], bezel: [0.94, 0.68, 0.28], accent: [0.35, 0.74, 0.76], key: [0.27, 0.25, 0.23], screenBg: '#fff8de', eye: '#2e241d', shoe: [0.95, 0.95, 0.93], hex: '#fcd157', cube: [0.40, 0.74, 0.76] },
+      { name: 'Peach',        body: [0.99, 0.80, 0.75], bezel: [0.96, 0.70, 0.66], accent: [0.98, 0.91, 0.56], key: [0.99, 0.95, 0.88], screenBg: '#fff0ec', eye: '#3a2a28', shoe: [0.96, 0.68, 0.63], hex: '#fccbbf', cube: [0.69, 0.85, 0.94] },
+      { name: 'Lavender',     body: [0.80, 0.74, 0.94], bezel: [0.71, 0.64, 0.89], accent: [0.96, 0.73, 0.83], key: [0.95, 0.93, 0.99], screenBg: '#f6f2ff', eye: '#362d47', shoe: [0.71, 0.64, 0.89], hex: '#ccbcf0', cube: [0.96, 0.79, 0.64] },
+      { name: 'Cyber Slate',  body: [0.23, 0.27, 0.33], bezel: [0.17, 0.20, 0.25], accent: [0.34, 0.87, 0.96], key: [0.30, 0.35, 0.42], screenBg: '#18212b', eye: '#5be0f7', shoe: [0.34, 0.87, 0.96], hex: '#3b4554', cube: [0.45, 0.80, 0.90] },
+    ];
+    let currentPreset = PRESETS[0];
+
+    const swatchesEl = document.getElementById('swatches');
+    PRESETS.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'swatch' + (idx === 0 ? ' active' : '');
+      btn.style.background = p.hex;
+      btn.title = p.name;
+      btn.addEventListener('click', () => {
+        currentPreset = p;
+        swatchesEl.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('active', i === idx));
+        drawFace(lastFaceState.blink, lastFaceState.mood);
+      });
+      swatchesEl.appendChild(btn);
+    });
+
+    // ---------------------------------------------------------
+    // Minimal 4x4 Matrix Math
+    // ---------------------------------------------------------
+    function m4Identity() {
+      return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+    }
+    function m4Mul(a, b) {
+      const o = new Float32Array(16);
+      for (let c = 0; c < 4; c++) {
+        for (let r = 0; r < 4; r++) {
+          o[c*4+r] = a[0*4+r]*b[c*4+0] + a[1*4+r]*b[c*4+1] + a[2*4+r]*b[c*4+2] + a[3*4+r]*b[c*4+3];
+        }
+      }
+      return o;
+    }
+    function m4Translate(m, x, y, z) {
+      const t = m4Identity();
+      t[12] = x; t[13] = y; t[14] = z;
+      return m4Mul(m, t);
+    }
+    function m4Scale(m, x, y, z) {
+      const s = m4Identity();
+      s[0] = x; s[5] = y; s[10] = z;
+      return m4Mul(m, s);
+    }
+    function m4RotateX(m, a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      const r = new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]);
+      return m4Mul(m, r);
+    }
+    function m4RotateY(m, a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      const r = new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+      return m4Mul(m, r);
+    }
+    function m4RotateZ(m, a) {
+      const c = Math.cos(a), s = Math.sin(a);
+      const r = new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]);
+      return m4Mul(m, r);
+    }
+    function m4Perspective(fov, aspect, near, far) {
+      const f = 1 / Math.tan(fov / 2);
+      const nf = 1 / (near - far);
+      return new Float32Array([
+        f/aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far+near)*nf, -1,
+        0, 0, 2*far*near*nf, 0
+      ]);
+    }
+    function m4LookAt(eye, target, up) {
+      let zx = eye[0]-target[0], zy = eye[1]-target[1], zz = eye[2]-target[2];
+      let len = Math.hypot(zx, zy, zz) || 1; zx/=len; zy/=len; zz/=len;
+      let xx = up[1]*zz - up[2]*zy, xy = up[2]*zx - up[0]*zz, xz = up[0]*zy - up[1]*zx;
+      len = Math.hypot(xx, xy, xz) || 1; xx/=len; xy/=len; xz/=len;
+      let yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+      return new Float32Array([
+        xx, yx, zx, 0,
+        xy, yy, zy, 0,
+        xz, yz, zz, 0,
+        -(xx*eye[0]+xy*eye[1]+xz*eye[2]),
+        -(yx*eye[0]+yy*eye[1]+yz*eye[2]),
+        -(zx*eye[0]+zy*eye[1]+zz*eye[2]),
+        1
+      ]);
+    }
+    function normalMatrixFromMat4(m) {
+      // Upper 3x3 inverse-transpose
+      const a00=m[0], a01=m[1], a02=m[2];
+      const a10=m[4], a11=m[5], a12=m[6];
+      const a20=m[8], a21=m[9], a22=m[10];
+      const b01 = a22*a11 - a12*a21;
+      const b11 = -a22*a10 + a12*a20;
+      const b21 = a21*a10 - a11*a20;
+      let det = a00*b01 + a01*b11 + a02*b21;
+      if (Math.abs(det) < 1e-8) return new Float32Array([1,0,0, 0,1,0, 0,0,1]);
+      det = 1 / det;
+      return new Float32Array([
+        b01*det, (-a22*a01 + a02*a21)*det, (a12*a01 - a02*a11)*det,
+        b11*det, (a22*a00 - a02*a20)*det, (-a12*a00 + a02*a10)*det,
+        b21*det, (-a21*a00 + a01*a20)*det, (a11*a00 - a01*a10)*det
+      ]);
+    }
+
+    // ---------------------------------------------------------
+    // Procedural Shaders (Soft Vinyl/Clay Lighting + Fog)
+    // ---------------------------------------------------------
+    const vsSrc = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      attribute vec2 aUv;
+      uniform mat4 uProj;
+      uniform mat4 uView;
+      uniform mat4 uModel;
+      uniform mat3 uNormMat;
+      varying vec3 vNormal;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vWorldPos = wp.xyz;
+        vNormal = normalize(uNormMat * aNorm);
+        vUv = aUv;
+        gl_Position = uProj * uView * wp;
+      }
+    `;
+    const fsSrc = `
+      precision mediump float;
+      varying vec3 vNormal;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      uniform vec3 uColor;
+      uniform vec3 uBgColor;
+      uniform vec3 uEyePos;
+      uniform float uRoughness;
+      uniform float uEmissive;
+      uniform float uUseTex;
+      uniform float uAlpha;
+      uniform sampler2D uTex;
+      void main() {
+        vec4 texSample = uUseTex > 0.5 ? texture2D(uTex, vUv) : vec4(1.0);
+        vec3 base = uColor * texSample.rgb;
+        float alpha = uAlpha * texSample.a;
+        if (alpha < 0.01) discard;
+
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(uEyePos - vWorldPos);
+        vec3 L = normalize(vec3(0.55, 0.85, 0.60));
+        vec3 H = normalize(L + V);
+
+        float diff = max(dot(N, L), 0.0);
+        float wrap = max((dot(N, L) + 0.45) / 1.45, 0.0);
+        float hemi = 0.5 + 0.5 * N.y;
+
+        vec3 ambient = mix(vec3(0.76, 0.72, 0.78), vec3(1.0, 0.99, 0.96), hemi) * 0.52;
+        vec3 sun = vec3(1.0, 0.97, 0.92) * (wrap * 0.58 + diff * 0.14);
+
+        float specPow = mix(48.0, 10.0, uRoughness);
+        float spec = pow(max(dot(N, H), 0.0), specPow) * mix(0.28, 0.06, uRoughness);
+
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.14;
+        vec3 lit = base * (ambient + sun) + vec3(spec) + vec3(1.0, 0.98, 0.96) * fresnel;
+
+        vec3 col = mix(lit, base, uEmissive);
+
+        // Soft distance fog fading into backdrop
+        float dist = length(uEyePos - vWorldPos);
+        float fog = smoothstep(22.0, 46.0, dist);
+        col = mix(col, uBgColor, fog);
+
+        gl_FragColor = vec4(col, alpha);
+      }
+    `;
+
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(s));
+      }
+      return s;
+    }
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const loc = {
+      aPos: gl.getAttribLocation(prog, 'aPos'),
+      aNorm: gl.getAttribLocation(prog, 'aNorm'),
+      aUv: gl.getAttribLocation(prog, 'aUv'),
+      uProj: gl.getUniformLocation(prog, 'uProj'),
+      uView: gl.getUniformLocation(prog, 'uView'),
+      uModel: gl.getUniformLocation(prog, 'uModel'),
+      uNormMat: gl.getUniformLocation(prog, 'uNormMat'),
+      uColor: gl.getUniformLocation(prog, 'uColor'),
+      uBgColor: gl.getUniformLocation(prog, 'uBgColor'),
+      uEyePos: gl.getUniformLocation(prog, 'uEyePos'),
+      uRoughness: gl.getUniformLocation(prog, 'uRoughness'),
+      uEmissive: gl.getUniformLocation(prog, 'uEmissive'),
+      uUseTex: gl.getUniformLocation(prog, 'uUseTex'),
+      uAlpha: gl.getUniformLocation(prog, 'uAlpha'),
+      uTex: gl.getUniformLocation(prog, 'uTex'),
+    };
+
+    // ---------------------------------------------------------
+    // Geometry Builders (Rounded Boxes, Spheres, Cylinders, Plane)
+    // ---------------------------------------------------------
+    function uploadMesh(data) {
+      const vao = {
+        pos: gl.createBuffer(),
+        norm: gl.createBuffer(),
+        uv: gl.createBuffer(),
+        idx: gl.createBuffer(),
+        count: data.indices.length,
+        raw: data,
+      };
+      gl.bindBuffer(gl.ARRAY_BUFFER, vao.pos);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.positions), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vao.norm);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.normals), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vao.uv);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data.uvs), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, vao.idx);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(data.indices), gl.STATIC_DRAW);
+      return vao;
+    }
+
+    function createRoundedBox(w, h, d, r, segs = 10) {
+      // Subdivided unit sphere projected onto a rounded-box SDF surface
+      const hw = w/2 - r, hh = h/2 - r, hd = d/2 - r;
+      const positions = [], normals = [], uvs = [], indices = [];
+      const faces = [
+        [ 1,0,0,  0,0,-1, 0,1,0],
+        [-1,0,0,  0,0, 1, 0,1,0],
+        [0, 1,0,  1,0, 0, 0,0,-1],
+        [0,-1,0,  1,0, 0, 0,0, 1],
+        [0,0, 1,  1,0, 0, 0,1,0],
+        [0,0,-1, -1,0, 0, 0,1,0],
+      ];
+      let base = 0;
+      for (const f of faces) {
+        const [nx,ny,nz, ux,uy,uz, vx,vy,vz] = f;
+        for (let iy = 0; iy <= segs; iy++) {
+          const v = iy / segs;
+          const b = (v - 0.5) * 2;
+          for (let ix = 0; ix <= segs; ix++) {
+            const u = ix / segs;
+            const a = (u - 0.5) * 2;
+            // Point on cube
+            let px = nx + ux*a + vx*b;
+            let py = ny + uy*a + vy*b;
+            let pz = nz + uz*a + vz*b;
+            // Scale to outer bounds
+            let x = px * (w/2), y = py * (h/2), z = pz * (d/2);
+            // Clamp to inner box to get closest point & rounded normal
+            const cx = Math.max(-hw, Math.min(hw, x));
+            const cy = Math.max(-hh, Math.min(hh, y));
+            const cz = Math.max(-hd, Math.min(hd, z));
+            let dx = x - cx, dy = y - cy, dz = z - cz;
+            let len = Math.hypot(dx, dy, dz);
+            if (len > 1e-6) {
+              dx /= len; dy /= len; dz /= len;
+              x = cx + dx * r;
+              y = cy + dy * r;
+              z = cz + dz * r;
+            } else {
+              dx = nx; dy = ny; dz = nz;
+            }
+            positions.push(x, y, z);
+            normals.push(dx, dy, dz);
+            uvs.push(u, 1 - v);
+          }
+        }
+        const stride = segs + 1;
+        for (let iy = 0; iy < segs; iy++) {
+          for (let ix = 0; ix < segs; ix++) {
+            const a = base + iy*stride + ix;
+            const b = a + 1;
+            const c = a + stride;
+            const d2 = c + 1;
+            indices.push(a, b, d2, a, d2, c);
+          }
+        }
+        base += stride * stride;
+      }
+      return uploadMesh({ positions, normals, uvs, indices });
+    }
+
+    function createSphere(radius, lat = 14, lon = 18) {
+      const positions = [], normals = [], uvs = [], indices = [];
+      for (let y = 0; y <= lat; y++) {
+        const v = y / lat;
+        const theta = v * Math.PI;
+        for (let x = 0; x <= lon; x++) {
+          const u = x / lon;
+          const phi = u * Math.PI * 2;
+          const nx = -Math.cos(phi) * Math.sin(theta);
+          const ny = Math.cos(theta);
+          const nz = Math.sin(phi) * Math.sin(theta);
+          positions.push(nx*radius, ny*radius, nz*radius);
+          normals.push(nx, ny, nz);
+          uvs.push(u, v);
+        }
+      }
+      const stride = lon + 1;
+      for (let y = 0; y < lat; y++) {
+        for (let x = 0; x < lon; x++) {
+          const a = y*stride + x;
+          const b = a + 1;
+          const c = a + stride;
+          const d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      return uploadMesh({ positions, normals, uvs, indices });
+    }
+
+    function createCylinder(rt, rb, h, segs = 16) {
+      const positions = [], normals = [], uvs = [], indices = [];
+      const hh = h / 2;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const a = u * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        positions.push(ca*rt, hh, sa*rt);
+        normals.push(ca, 0, sa);
+        uvs.push(u, 0);
+        positions.push(ca*rb, -hh, sa*rb);
+        normals.push(ca, 0, sa);
+        uvs.push(u, 1);
+      }
+      for (let i = 0; i < segs; i++) {
+        const a = i*2, b = a+1, c = a+2, d = a+3;
+        indices.push(a, c, b, b, c, d);
+      }
+      // Caps
+      let topCenter = positions.length / 3;
+      positions.push(0, hh, 0); normals.push(0, 1, 0); uvs.push(0.5, 0.5);
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        positions.push(Math.cos(a)*rt, hh, Math.sin(a)*rt);
+        normals.push(0, 1, 0);
+        uvs.push(0.5 + Math.cos(a)*0.5, 0.5 + Math.sin(a)*0.5);
+      }
+      for (let i = 1; i <= segs; i++) indices.push(topCenter, topCenter+i+1, topCenter+i);
+
+      let botCenter = positions.length / 3;
+      positions.push(0, -hh, 0); normals.push(0, -1, 0); uvs.push(0.5, 0.5);
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        positions.push(Math.cos(a)*rb, -hh, Math.sin(a)*rb);
+        normals.push(0, -1, 0);
+        uvs.push(0.5 + Math.cos(a)*0.5, 0.5 + Math.sin(a)*0.5);
+      }
+      for (let i = 1; i <= segs; i++) indices.push(botCenter, botCenter+i, botCenter+i+1);
+
+      return uploadMesh({ positions, normals, uvs, indices });
+    }
+
+    function createPlane(w, h) {
+      const hw = w/2, hh = h/2;
+      return uploadMesh({
+        positions: [-hw,-hh,0, hw,-hh,0, hw,hh,0, -hw,hh,0],
+        normals:   [0,0,1, 0,0,1, 0,0,1, 0,0,1],
+        uvs:       [0,1, 1,1, 1,0, 0,0],
+        indices:   [0,1,2, 0,2,3],
+      });
+    }
+
+    const meshes = {
+      base:       createRoundedBox(1.42, 0.16, 1.00, 0.055, 8),
+      kbWell:     createRoundedBox(1.22, 0.04, 0.58, 0.015, 4),
+      keycap:     createRoundedBox(0.088, 0.042, 0.082, 0.012, 3),
+      spacebar:   createRoundedBox(0.46, 0.042, 0.082, 0.012, 3),
+      trackpad:   createRoundedBox(0.38, 0.025, 0.24, 0.01, 4),
+      hinge:      createCylinder(0.045, 0.045, 0.18, 12),
+      lid:        createRoundedBox(1.42, 0.96, 0.10, 0.055, 8),
+      screen:     createPlane(1.18, 0.72),
+      webcam:     createSphere(0.024, 8, 10),
+      arm:        createCylinder(0.058, 0.052, 0.36, 12),
+      shoulder:   createSphere(0.068, 10, 12),
+      hand:       createSphere(0.095, 12, 14),
+      thumb:      createSphere(0.042, 8, 10),
+      leg:        createCylinder(0.066, 0.060, 0.28, 12),
+      shoeBody:   createRoundedBox(0.21, 0.13, 0.32, 0.055, 6),
+      shoeSole:   createRoundedBox(0.225, 0.052, 0.34, 0.02, 5),
+      shoeTongue: createSphere(0.065, 8, 10),
+      jumpCube:   createRoundedBox(2.4, 1.15, 2.4, 0.12, 8),
+      ground:     createPlane(54, 54),
+      shadow:     createPlane(1, 1),
+    };
+
+    // ---------------------------------------------------------
+    // Procedural Textures (Face, Ground Grid, Contact Shadow)
+    // ---------------------------------------------------------
+    function makeTexture(canvasEl, repeat = false) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvasEl);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+      return tex;
+    }
+
+    // Dynamic cute screen face canvas
+    const faceCanvas = document.createElement('canvas');
+    faceCanvas.width = 512;
+    faceCanvas.height = 312;
+    const fctx = faceCanvas.getContext('2d');
+    const faceTex = makeTexture(faceCanvas);
+    let lastFaceState = { blink: 0, mood: 'idle' };
+
+    function drawFace(blink = 0, mood = 'idle') {
+      lastFaceState = { blink, mood };
+      const w = faceCanvas.width, h = faceCanvas.height;
+      const p = currentPreset;
+
+      // Soft screen glow gradient
+      const grad = fctx.createRadialGradient(w*0.5, h*0.42, 20, w*0.5, h*0.5, w*0.62);
+      grad.addColorStop(0, p.screenBg);
+      grad.addColorStop(1, p.hex === '#3b4554' ? '#10161d' : '#dcebe6');
+      fctx.fillStyle = grad;
+      fctx.fillRect(0, 0, w, h);
+
+      // Soft screen corner border glow
+      fctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      fctx.lineWidth = 8;
+      fctx.beginPath();
+      fctx.roundRect(10, 10, w-20, h-20, 26);
+      fctx.stroke();
+
+      // Rosy cheeks
+      const cheekAlpha = mood === 'jump' ? 0.55 : 0.42;
+      for (const cx of [126, w - 126]) {
+        const cg = fctx.createRadialGradient(cx, 198, 4, cx, 198, 42);
+        cg.addColorStop(0, p.hex === '#3b4554' ? `rgba(91,224,247,${cheekAlpha})` : `rgba(255,148,162,${cheekAlpha})`);
+        cg.addColorStop(1, 'rgba(255,148,162,0)');
+        fctx.fillStyle = cg;
+        fctx.beginPath();
+        fctx.arc(cx, 198, 42, 0, Math.PI*2);
+        fctx.fill();
+      }
+
+      // Eyebrows
+      fctx.strokeStyle = p.eye;
+      fctx.lineWidth = 10;
+      fctx.lineCap = 'round';
+      const browLift = mood === 'jump' ? -14 : 0;
+      for (const dir of [-1, 1]) {
+        const bx = w/2 + dir * 92;
+        fctx.beginPath();
+        fctx.moveTo(bx - 18, 96 + browLift);
+        fctx.quadraticCurveTo(bx, 84 + browLift, bx + 18, 96 + browLift);
+        fctx.stroke();
+      }
+
+      // Eyes
+      const eyeY = 158;
+      for (const ex of [w/2 - 92, w/2 + 92]) {
+        if (blink > 0.65 || mood === 'land') {
+          // Happy closed arc
+          fctx.strokeStyle = p.eye;
+          fctx.lineWidth = 12;
+          fctx.beginPath();
+          fctx.arc(ex, eyeY + 8, 22, Math.PI * 1.15, Math.PI * 1.85);
+          fctx.stroke();
+        } else {
+          const sy = Math.max(0.18, 1 - blink);
+          fctx.save();
+          fctx.translate(ex, eyeY);
+          fctx.scale(1, sy);
+          fctx.fillStyle = p.eye;
+          fctx.beginPath();
+          fctx.arc(0, 0, 29, 0, Math.PI*2);
+          fctx.fill();
+
+          // Glossy catchlights
+          if (p.hex !== '#3b4554') {
+            fctx.fillStyle = '#ffffff';
+            fctx.beginPath();
+            fctx.arc(-9, -10, 9.5, 0, Math.PI*2);
+            fctx.fill();
+            fctx.beginPath();
+            fctx.arc(10, 8, 4.5, 0, Math.PI*2);
+            fctx.fill();
+          } else {
+            fctx.fillStyle = '#d8f9ff';
+            fctx.beginPath();
+            fctx.arc(-8, -9, 7, 0, Math.PI*2);
+            fctx.fill();
+          }
+          fctx.restore();
+        }
+      }
+
+      // Mouth
+      fctx.strokeStyle = p.eye;
+      fctx.fillStyle = p.eye;
+      fctx.lineWidth = 11;
+      if (mood === 'jump') {
+        // Excited little open smile
+        fctx.beginPath();
+        fctx.arc(w/2, 206, 26, 0, Math.PI);
+        fctx.closePath();
+        fctx.fill();
+        fctx.fillStyle = p.hex === '#3b4554' ? '#9cf2ff' : '#ff9aa8';
+        fctx.beginPath();
+        fctx.ellipse(w/2, 222, 14, 7, 0, 0, Math.PI*2);
+        fctx.fill();
+      } else {
+        fctx.beginPath();
+        fctx.arc(w/2, 194, 24, Math.PI * 0.16, Math.PI * 0.84);
+        fctx.stroke();
+      }
+
+      gl.bindTexture(gl.TEXTURE_2D, faceTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, faceCanvas);
+    }
+    drawFace(0, 'idle');
+
+    // Subtle terrain tile texture
+    const groundCanvas = document.createElement('canvas');
+    groundCanvas.width = 512;
+    groundCanvas.height = 512;
+    const gctx = groundCanvas.getContext('2d');
+    const groundTex = makeTexture(groundCanvas, true);
+    let bgRgb = [0.95, 0.94, 0.91];
+
+    function updateThemeColors() {
+      const isDark = !document.documentElement.classList.contains('light') &&
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      // Check computed background luminance if host sets CSS variable
+      const rawBg = getComputedStyle(document.documentElement).getPropertyValue('--background').trim();
+      let dark = isDark;
+      if (rawBg.startsWith('#')) {
+        const hex = rawBg.replace('#','');
+        if (hex.length === 6) {
+          const r = parseInt(hex.slice(0,2),16), g = parseInt(hex.slice(2,4),16), b = parseInt(hex.slice(4,6),16);
+          dark = (0.299*r + 0.587*g + 0.114*b) < 120;
+        }
+      } else if (rawBg.startsWith('rgb')) {
+        const m = rawBg.match(/\d+/g);
+        if (m && m.length >= 3) {
+          dark = (0.299*+m[0] + 0.587*+m[1] + 0.114*+m[2]) < 120;
+        }
+      }
+
+      if (dark) {
+        bgRgb = [0.14, 0.16, 0.20];
+        gctx.fillStyle = '#252a33';
+        gctx.fillRect(0, 0, 512, 512);
+        gctx.fillStyle = '#2b313b';
+        gctx.fillRect(0, 0, 256, 256);
+        gctx.fillRect(256, 256, 256, 256);
+        gctx.strokeStyle = 'rgba(255,255,255,0.04)';
+        gctx.lineWidth = 4;
+        gctx.strokeRect(0, 0, 512, 512);
+      } else {
+        bgRgb = [0.95, 0.94, 0.90];
+        gctx.fillStyle = '#ece9df';
+        gctx.fillRect(0, 0, 512, 512);
+        gctx.fillStyle = '#f3f0e8';
+        gctx.fillRect(0, 0, 256, 256);
+        gctx.fillRect(256, 256, 256, 256);
+        gctx.strokeStyle = 'rgba(90,82,70,0.06)';
+        gctx.lineWidth = 4;
+        gctx.strokeRect(0, 0, 512, 512);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, groundTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, groundCanvas);
+    }
+    updateThemeColors();
+    window.addEventListener('themechange', updateThemeColors);
+
+    // Soft radial contact shadow texture
+    const shadCanvas = document.createElement('canvas');
+    shadCanvas.width = 128;
+    shadCanvas.height = 128;
+    const sctx = shadCanvas.getContext('2d');
+    const sgrad = sctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+    sgrad.addColorStop(0, 'rgba(30,28,36,0.36)');
+    sgrad.addColorStop(0.55, 'rgba(30,28,36,0.16)');
+    sgrad.addColorStop(1, 'rgba(30,28,36,0.0)');
+    sctx.fillStyle = sgrad;
+    sctx.fillRect(0, 0, 128, 128);
+    const shadTex = makeTexture(shadCanvas);
+
+    // Scale ground UVs nicely
+    {
+      const g = meshes.ground.raw;
+      const tiled = [];
+      for (let i = 0; i < g.uvs.length; i += 2) {
+        tiled.push(g.uvs[i] * 14, g.uvs[i+1] * 14);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, meshes.ground.uv);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tiled), gl.STATIC_DRAW);
+    }
+
+    // ---------------------------------------------------------
+    // Draw helper & Optional OBJ Recorder
+    // ---------------------------------------------------------
+    let recordingObj = false;
+    let objVerts = [];
+    let objNorms = [];
+    let objFaces = [];
+    let objOffset = 1;
+
+    function recordMeshToObj(mesh, modelMat) {
+      const p = mesh.raw.positions;
+      const n = mesh.raw.normals;
+      const idx = mesh.raw.indices;
+      const nm = normalMatrixFromMat4(modelMat);
+      for (let i = 0; i < p.length; i += 3) {
+        const x = p[i], y = p[i+1], z = p[i+2];
+        const wx = modelMat[0]*x + modelMat[4]*y + modelMat[8]*z + modelMat[12];
+        const wy = modelMat[1]*x + modelMat[5]*y + modelMat[9]*z + modelMat[13];
+        const wz = modelMat[2]*x + modelMat[6]*y + modelMat[10]*z + modelMat[14];
+        objVerts.push(`v ${wx.toFixed(4)} ${wy.toFixed(4)} ${wz.toFixed(4)}`);
+        const nx = n[i], ny = n[i+1], nz = n[i+2];
+        const wnx = nm[0]*nx + nm[3]*ny + nm[6]*nz;
+        const wny = nm[1]*nx + nm[4]*ny + nm[7]*nz;
+        const wnz = nm[2]*nx + nm[5]*ny + nm[8]*nz;
+        objNorms.push(`vn ${wnx.toFixed(4)} ${wny.toFixed(4)} ${wnz.toFixed(4)}`);
+      }
+      for (let i = 0; i < idx.length; i += 3) {
+        const a = objOffset + idx[i], b = objOffset + idx[i+1], c = objOffset + idx[i+2];
+        objFaces.push(`f ${a}//${a} ${b}//${b} ${c}//${c}`);
+      }
+      objOffset += p.length / 3;
+    }
+
+    function drawMesh(mesh, modelMat, color, opts = {}) {
+      if (recordingObj && opts.exportable !== false) {
+        recordMeshToObj(mesh, modelMat);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pos);
+      gl.enableVertexAttribArray(loc.aPos);
+      gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.norm);
+      gl.enableVertexAttribArray(loc.aNorm);
+      gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.uv);
+      gl.enableVertexAttribArray(loc.aUv);
+      gl.vertexAttribPointer(loc.aUv, 2, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idx);
+
+      gl.uniformMatrix4fv(loc.uModel, false, modelMat);
+      gl.uniformMatrix3fv(loc.uNormMat, false, normalMatrixFromMat4(modelMat));
+      gl.uniform3fv(loc.uColor, color);
+      gl.uniform1f(loc.uRoughness, opts.roughness ?? 0.58);
+      gl.uniform1f(loc.uEmissive, opts.emissive ?? 0.0);
+      gl.uniform1f(loc.uAlpha, opts.alpha ?? 1.0);
+      if (opts.tex) {
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, opts.tex);
+        gl.uniform1i(loc.uTex, 0);
+        gl.uniform1f(loc.uUseTex, 1.0);
+      } else {
+        gl.uniform1f(loc.uUseTex, 0.0);
+      }
+      gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    // ---------------------------------------------------------
+    // World & Character State
+    // ---------------------------------------------------------
+    const CUBE = { x: 0, z: -2.6, halfW: 1.2, halfD: 1.2, topY: 1.15 };
+    const WORLD_RADIUS = 13.5;
+    const CHAR_R = 0.56;
+
+    const state = {
+      x: 0,
+      y: 0,
+      z: 0.9,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      yaw: 0,
+      grounded: true,
+      coyote: 0,
+      jumpBuf: 0,
+      walkPhase: 0,
+      speedRatio: 0,
+      squashY: 1,
+      squashVel: 0,
+      landTimer: 0,
+      blinkTimer: 2.2,
+      blinkPhase: 0,
+      time: 0,
+    };
+
+    const cam = {
+      yaw: 0.42,
+      pitch: 0.38,
+      dist: 6.8,
+      targetX: 0,
+      targetY: 0.85,
+      targetZ: -0.4,
+    };
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      keys[e.code] = true;
+      if (e.code === 'Space') state.jumpBuf = 0.14;
+      if (e.code === 'KeyR') resetCharacter();
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // Smooth analog virtual joystick
+    const joyBase = document.getElementById('joy-base');
+    const joyKnob = document.getElementById('joy-knob');
+    const JOY_MAX_R = 34;
+    let joyPointerId = null;
+    let joyX = 0, joyY = 0;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joyBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > JOY_MAX_R) {
+        dx = (dx / dist) * JOY_MAX_R;
+        dy = (dy / dist) * JOY_MAX_R;
+      }
+      joyKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      joyX = dx / JOY_MAX_R;       // -1 (left) to +1 (right)
+      joyY = -dy / JOY_MAX_R;      // -1 (back) to +1 (forward)
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyX = 0;
+      joyY = 0;
+      joyBase.classList.remove('active');
+      joyKnob.style.transform = 'translate3d(0, 0, 0)';
+    }
+
+    joyBase.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joyBase.setPointerCapture(e.pointerId);
+      joyBase.classList.add('active');
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointerup', (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+    joyBase.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+
+    // Jump button (multi-touch safe)
+    const jumpBtn = document.getElementById('btn-jump');
+    jumpBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      jumpBtn.classList.add('pressed');
+      state.jumpBuf = 0.14;
+    });
+    const releaseJump = () => jumpBtn.classList.remove('pressed');
+    jumpBtn.addEventListener('pointerup', releaseJump);
+    jumpBtn.addEventListener('pointercancel', releaseJump);
+    jumpBtn.addEventListener('pointerleave', releaseJump);
+
+    // Orbit dragging + zoom (only tracks pointers on the canvas itself)
+    let orbitPointerId = null, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (orbitPointerId !== null) return;
+      orbitPointerId = e.pointerId;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== orbitPointerId) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      cam.yaw -= dx * 0.007;
+      cam.pitch = Math.max(0.14, Math.min(1.18, cam.pitch + dy * 0.006));
+    });
+    const endOrbit = (e) => {
+      if (e.pointerId === orbitPointerId) orbitPointerId = null;
+    };
+    window.addEventListener('pointerup', endOrbit);
+    window.addEventListener('pointercancel', endOrbit);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      cam.dist = Math.max(3.6, Math.min(14.0, cam.dist + e.deltaY * 0.004));
+    }, { passive: false });
+
+    function resetCharacter() {
+      state.x = 0; state.y = 0; state.z = 0.9;
+      state.vx = 0; state.vy = 0; state.vz = 0;
+      state.yaw = 0; state.grounded = true;
+      state.squashY = 1; state.squashVel = 0;
+    }
+    document.getElementById('btn-reset').addEventListener('click', resetCharacter);
+
+    // ---------------------------------------------------------
+    // Build & Draw the Articulated Cute Laptop Character
+    // ---------------------------------------------------------
+    function drawCharacter(forExport = false) {
+      const p = currentPreset;
+      const t = state.time;
+      const sp = state.speedRatio;
+      const air = !state.grounded;
+
+      // Subtle squash & stretch around feet
+      const sy = forExport ? 1 : state.squashY;
+      const sxz = forExport ? 1 : 1 / Math.sqrt(sy);
+
+      const walkBob = forExport ? 0 : Math.abs(Math.sin(state.walkPhase)) * 0.09 * sp;
+      const idleBob = forExport ? 0 : Math.sin(t * 2.4) * 0.028 * (1 - sp);
+      const bodyTiltZ = forExport ? 0 : Math.sin(state.walkPhase) * 0.065 * sp;
+      const bodyTiltX = forExport ? 0 : (sp * 0.11 + (air ? Math.max(-0.18, Math.min(0.18, -state.vy * 0.02)) : 0));
+
+      let root = m4Identity();
+      if (!forExport) {
+        root = m4Translate(root, state.x, state.y, state.z);
+        root = m4RotateY(root, state.yaw);
+        root = m4Scale(root, sxz, sy, sxz);
+      }
+
+      // Legs & Sneakers
+      const hipY = 0.44;
+      const legSwing = forExport ? 0 : (air ? 0.55 : Math.sin(state.walkPhase) * 0.72 * sp);
+      for (const side of [-1, 1]) {
+        const sSwing = air ? (side === -1 ? 0.48 : -0.32) : legSwing * side;
+        let legM = m4Translate(root, side * 0.28, hipY + walkBob * 0.25, 0);
+        legM = m4RotateX(legM, sSwing);
+
+        // Upper leg cylinder
+        let legCyl = m4Translate(legM, 0, -0.15, 0);
+        drawMesh(meshes.leg, legCyl, [0.96, 0.96, 0.94], { roughness: 0.55 });
+
+        // Sneaker
+        let foot = m4Translate(legM, 0, -0.32, 0.06);
+        if (air) foot = m4RotateX(foot, 0.25);
+        drawMesh(meshes.shoeSole, m4Translate(foot, 0, -0.055, 0), [0.97, 0.97, 0.95], { roughness: 0.5 });
+        drawMesh(meshes.shoeBody, m4Translate(foot, 0, 0.015, 0), p.shoe, { roughness: 0.48 });
+        drawMesh(meshes.shoeTongue, m4Translate(foot, 0, 0.06, -0.05), p.accent, { roughness: 0.52 });
+      }
+
+      // Torso (Laptop Base)
+      let body = m4Translate(root, 0, 0.48 + walkBob + idleBob, 0.05);
+      body = m4RotateZ(body, bodyTiltZ);
+      body = m4RotateX(body, bodyTiltX);
+      drawMesh(meshes.base, body, p.body, { roughness: 0.46 });
+
+      // Recessed keyboard bed
+      drawMesh(meshes.kbWell, m4Translate(body, 0, 0.072, -0.02), p.bezel, { roughness: 0.62 });
+
+      // Tiny keycap rows (super cute tactile detail!)
+      const rows = 4;
+      for (let r = 0; r < rows; r++) {
+        const zPos = -0.22 + r * 0.11;
+        if (r === 3) {
+          // Bottom row with spacebar
+          drawMesh(meshes.spacebar, m4Translate(body, 0, 0.088, zPos), p.key, { roughness: 0.5 });
+          for (const sx of [-0.46, -0.34, 0.34, 0.46]) {
+            drawMesh(meshes.keycap, m4Translate(body, sx, 0.088, zPos), p.key, { roughness: 0.5 });
+          }
+        } else {
+          const cols = 10;
+          for (let c = 0; c < cols; c++) {
+            const xPos = -0.50 + c * 0.111;
+            drawMesh(meshes.keycap, m4Translate(body, xPos, 0.088, zPos), p.key, { roughness: 0.5 });
+          }
+        }
+      }
+
+      // Trackpad
+      drawMesh(meshes.trackpad, m4Translate(body, 0, 0.076, 0.33), p.key, { roughness: 0.45 });
+
+      // Hinges
+      for (const side of [-0.42, 0.42]) {
+        let h = m4Translate(body, side, 0.085, -0.42);
+        h = m4RotateZ(h, Math.PI / 2);
+        drawMesh(meshes.hinge, h, p.bezel, { roughness: 0.45 });
+      }
+
+      // Arms & Cute Mittens
+      for (const side of [-1, 1]) {
+        let armPivot = m4Translate(body, side * 0.72, 0.05, -0.06);
+        const armSwing = forExport ? 0 : (air ? -2.1 : -Math.sin(state.walkPhase) * 0.85 * sp);
+        const armSpread = forExport ? side * 0.45 : side * (0.48 + (air ? 0.25 : 0) + Math.sin(t * 2.4 + side) * 0.06 * (1 - sp));
+        armPivot = m4RotateZ(armPivot, armSpread);
+        armPivot = m4RotateX(armPivot, armSwing);
+
+        drawMesh(meshes.shoulder, armPivot, [0.97, 0.97, 0.95], { roughness: 0.5 });
+        let armCyl = m4Translate(armPivot, 0, -0.18, 0);
+        drawMesh(meshes.arm, armCyl, [0.97, 0.97, 0.95], { roughness: 0.5 });
+        let handM = m4Translate(armPivot, 0, -0.37, 0);
+        drawMesh(meshes.hand, handM, [0.99, 0.99, 0.98], { roughness: 0.45 });
+        // Cute little thumb
+        drawMesh(meshes.thumb, m4Translate(handM, -side * 0.06, 0.02, 0.055), [0.99, 0.99, 0.98], { roughness: 0.45 });
+      }
+
+      // Lid & Glowing Face Screen
+      let lid = m4Translate(body, 0, 0.09, -0.42);
+      lid = m4RotateX(lid, -0.22); // Opened nicely ~102 deg
+      lid = m4Translate(lid, 0, 0.47, 0);
+      drawMesh(meshes.lid, lid, p.body, { roughness: 0.44 });
+
+      // Little webcam dot
+      drawMesh(meshes.webcam, m4Translate(lid, 0, 0.415, 0.048), [0.22, 0.24, 0.28], { roughness: 0.25 });
+
+      // Glowing face screen (only visually rendered, skip OBJ export flat plane)
+      drawMesh(meshes.screen, m4Translate(lid, 0, -0.015, 0.054), [1, 1, 1], {
+        tex: faceTex,
+        emissive: 0.72,
+        roughness: 0.22,
+        exportable: false,
+      });
+    }
+
+    // OBJ Export button
+    document.getElementById('btn-export').addEventListener('click', () => {
+      objVerts = ['# Cute 3D Laptop Character exported from Laptop Buddy'];
+      objNorms = [];
+      objFaces = [];
+      objOffset = 1;
+      recordingObj = true;
+      drawCharacter(true);
+      recordingObj = false;
+
+      const content = objVerts.concat(objNorms, objFaces).join('\n');
+      const blob = new Blob([content], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cute_laptop_${currentPreset.name.toLowerCase().replace(/\s+/g,'_')}.obj`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    // ---------------------------------------------------------
+    // Physics & Animation Step
+    // ---------------------------------------------------------
+    function isAboveCube(x, z, pad = 0.28) {
+      return Math.abs(x - CUBE.x) < (CUBE.halfW + pad) &&
+             Math.abs(z - CUBE.z) < (CUBE.halfD + pad);
+    }
+
+    function step(dt) {
+      state.time += dt;
+
+      // Input vector in camera-relative XZ plane (analog joystick + optional keyboard)
+      let ix = joyX, iz = joyY;
+      if (keys['KeyW'] || keys['ArrowUp'])    iz += 1;
+      if (keys['KeyS'] || keys['ArrowDown'])  iz -= 1;
+      if (keys['KeyA'] || keys['ArrowLeft'])  ix -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+      const inputLen = Math.hypot(ix, iz);
+      if (inputLen > 1) { ix /= inputLen; iz /= inputLen; }
+
+      // Camera forward & right projected onto ground
+      const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+      const rx =  Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
+      const moveX = fx * iz + rx * ix;
+      const moveZ = fz * iz + rz * ix;
+
+      const maxSpeed = 4.6;
+      const accel = state.grounded ? 26.0 : 12.0;
+      state.vx += (moveX * maxSpeed - state.vx) * Math.min(1, accel * dt);
+      state.vz += (moveZ * maxSpeed - state.vz) * Math.min(1, accel * dt);
+
+      // Horizontal move
+      state.x += state.vx * dt;
+      state.z += state.vz * dt;
+
+      // Horizontal cube collision when below cube top
+      if (state.y < CUBE.topY - 0.14) {
+        const dx = state.x - CUBE.x;
+        const dz = state.z - CUBE.z;
+        const ox = CUBE.halfW + CHAR_R - Math.abs(dx);
+        const oz = CUBE.halfD + CHAR_R - Math.abs(dz);
+        if (ox > 0 && oz > 0) {
+          if (ox < oz) {
+            state.x += dx >= 0 ? ox : -ox;
+            state.vx = 0;
+          } else {
+            state.z += dz >= 0 ? oz : -oz;
+            state.vz = 0;
+          }
+        }
+      }
+
+      // Soft terrain boundary
+      const distFromCenter = Math.hypot(state.x, state.z);
+      if (distFromCenter > WORLD_RADIUS) {
+        const s = WORLD_RADIUS / distFromCenter;
+        state.x *= s; state.z *= s;
+      }
+
+      // Coyote & Jump Buffer
+      if (state.grounded) state.coyote = 0.12;
+      else state.coyote = Math.max(0, state.coyote - dt);
+      state.jumpBuf = Math.max(0, state.jumpBuf - dt);
+
+      if (state.jumpBuf > 0 && state.coyote > 0) {
+        state.vy = 10.6;
+        state.grounded = false;
+        state.coyote = 0;
+        state.jumpBuf = 0;
+        state.squashY = 1.24;
+        state.squashVel = 0;
+      }
+
+      // Gravity & Vertical Landing
+      const wasGrounded = state.grounded;
+      state.vy -= 25.0 * dt;
+      state.y += state.vy * dt;
+
+      const supportY = isAboveCube(state.x, state.z, 0.24) ? CUBE.topY : 0;
+      if (state.y <= supportY) {
+        if (!wasGrounded && state.vy < -3.0) {
+          state.squashY = 0.78;
+          state.squashVel = 0;
+          state.landTimer = 0.18;
+        }
+        state.y = supportY;
+        state.vy = 0;
+        state.grounded = true;
+      } else {
+        state.grounded = false;
+      }
+
+      // Spring squash back to 1
+      const force = (1 - state.squashY) * 140 - state.squashVel * 14;
+      state.squashVel += force * dt;
+      state.squashY += state.squashVel * dt;
+
+      // Facing rotation toward velocity
+      const spd = Math.hypot(state.vx, state.vz);
+      state.speedRatio = Math.min(1, spd / maxSpeed);
+      if (spd > 0.25) {
+        const targetYaw = Math.atan2(state.vx, state.vz);
+        let diff = targetYaw - state.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        state.yaw += diff * Math.min(1, 12 * dt);
+        if (state.grounded) state.walkPhase += dt * (5.5 + state.speedRatio * 6.5);
+      }
+
+      // Smooth follow camera
+      cam.targetX += (state.x - cam.targetX) * Math.min(1, 6.5 * dt);
+      cam.targetY += (state.y + 0.85 - cam.targetY) * Math.min(1, 5.5 * dt);
+      cam.targetZ += (state.z - cam.targetZ) * Math.min(1, 6.5 * dt);
+
+      // Blink & expression updates
+      if (state.landTimer > 0) state.landTimer = Math.max(0, state.landTimer - dt);
+      state.blinkTimer -= dt;
+      if (state.blinkTimer <= 0) {
+        state.blinkPhase = 1;
+        state.blinkTimer = 2.4 + Math.random() * 2.6;
+      }
+      if (state.blinkPhase > 0) {
+        state.blinkPhase = Math.max(0, state.blinkPhase - dt * 5.2);
+      }
+      const blinkAmt = state.blinkPhase > 0 ? Math.sin(state.blinkPhase * Math.PI) : 0;
+      const mood = !state.grounded ? 'jump' : (state.landTimer > 0 ? 'land' : 'idle');
+      if (Math.abs(blinkAmt - lastFaceState.blink) > 0.04 || mood !== lastFaceState.mood) {
+        drawFace(blinkAmt, mood);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Render Loop
+    // ---------------------------------------------------------
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) {
+        canvas.width = Math.round(w*dpr);
+        canvas.height = Math.round(h*dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function render() {
+      resize();
+      gl.clearColor(bgRgb[0], bgRgb[1], bgRgb[2], 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.CULL_FACE);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+      const aspect = canvas.width / (canvas.height || 1);
+      const proj = m4Perspective(42 * Math.PI / 180, aspect, 0.1, 80);
+
+      const ex = cam.targetX + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+      const ey = cam.targetY + Math.sin(cam.pitch) * cam.dist;
+      const ez = cam.targetZ + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+      const view = m4LookAt([ex, ey, ez], [cam.targetX, cam.targetY, cam.targetZ], [0, 1, 0]);
+
+      gl.uniformMatrix4fv(loc.uProj, false, proj);
+      gl.uniformMatrix4fv(loc.uView, false, view);
+      gl.uniform3fv(loc.uEyePos, [ex, ey, ez]);
+      gl.uniform3fv(loc.uBgColor, bgRgb);
+
+      // Minimalist terrain
+      let gM = m4RotateX(m4Identity(), -Math.PI / 2);
+      drawMesh(meshes.ground, gM, [1, 1, 1], { tex: groundTex, roughness: 0.92, exportable: false });
+
+      // Jumpable cube
+      let cM = m4Translate(m4Identity(), CUBE.x, CUBE.topY / 2, CUBE.z);
+      drawMesh(meshes.jumpCube, cM, currentPreset.cube, { roughness: 0.56, exportable: false });
+
+      // Cube ground shadow
+      gl.depthMask(false);
+      let cubeShad = m4Translate(m4Identity(), CUBE.x, 0.008, CUBE.z);
+      cubeShad = m4RotateX(cubeShad, -Math.PI / 2);
+      cubeShad = m4Scale(cubeShad, 3.6, 3.6, 1);
+      drawMesh(meshes.shadow, cubeShad, [1, 1, 1], { tex: shadTex, emissive: 1, alpha: 0.55, exportable: false });
+
+      // Character dynamic contact shadow (lands on ground or cube top)
+      const shadowY = isAboveCube(state.x, state.z, 0.24) ? CUBE.topY + 0.008 : 0.012;
+      const hAbove = Math.max(0, state.y - shadowY);
+      const sScale = 1.9 * (1 / (1 + hAbove * 0.28));
+      const sAlpha = 0.85 / (1 + hAbove * 0.55);
+      let charShad = m4Translate(m4Identity(), state.x, shadowY, state.z);
+      charShad = m4RotateX(charShad, -Math.PI / 2);
+      charShad = m4Scale(charShad, sScale, sScale, 1);
+      drawMesh(meshes.shadow, charShad, [1, 1, 1], { tex: shadTex, emissive: 1, alpha: sAlpha, exportable: false });
+      gl.depthMask(true);
+
+      // Cute Laptop Character
+      drawCharacter(false);
+    }
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      step(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
